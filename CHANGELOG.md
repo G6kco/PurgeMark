@@ -2,7 +2,7 @@
 
 Releases are on the [releases page](https://github.com/spryzz3n/PurgeMark/releases). Versions before 1.0 are previews and the certificate format may still change.
 
-## 0.4.0 (not released yet)
+## 0.4.0 (2026-12-12)
 
 Erasing and verifying:
 
