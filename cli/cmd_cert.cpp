@@ -84,12 +84,16 @@ int cmd_verify_cert(const std::vector<std::string_view>& argv) {
     const auto dev = section("device");
     const auto san = section("sanitization");
     const auto ver = section("verification");
+    // Certificates from before 0.4 have no scope; they were always sampled.
+    std::string checked = ver.value("scope", "") == "full"
+                              ? std::string("whole disk read back")
+                              : std::to_string(ver.value("samples", 0)) + " samples";
+    if (const std::string coverage = ver.value("coverage", ""); !coverage.empty()) checked += ", " + coverage + " of the disk";
     std::cout << "result    : " << cert.value("result", "?") << "\n"
               << "device    : " << dev.value("model", "") << ", serial " << dev.value("serial", "") << "\n"
               << "method    : " << san.value("method_name", "") << " (NIST " << san.value("nist_level", "")
               << ")\n"
-              << "verified  : " << (ver.value("passed", false) ? "yes" : "no") << ", "
-              << ver.value("samples", 0) << " samples\n"
+              << "verified  : " << (ver.value("passed", false) ? "yes" : "no") << ", " << checked << "\n"
               << "issued at : " << cert.value("issued_at", "") << "\n";
 
     const bool ok = (!trusted || check.trusted) && cert.value("result", "") == "sanitized";

@@ -3,12 +3,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 
 #include "common.hpp"
 #include "pm/android_record.hpp"
@@ -32,11 +34,16 @@ std::optional<std::string> read_file(const std::string& path) {
 }
 
 // Draws the QR code with qrencode. No shell involved; false if it isn't installed.
+// The Linux text console, which the live ISO's tty2 uses, has no half-block
+// characters in its font, so there each module is drawn with coloured spaces
+// instead. Other terminals get the compact half-block form.
 bool print_qr(const std::string& payload) {
+    const char* term = std::getenv("TERM");
+    const char* type = term && std::string_view(term) == "linux" ? "ANSI" : "ANSIUTF8";
     const pid_t pid = ::fork();
     if (pid < 0) return false;
     if (pid == 0) {
-        ::execlp("qrencode", "qrencode", "-t", "ANSIUTF8", payload.c_str(), static_cast<char*>(nullptr));
+        ::execlp("qrencode", "qrencode", "-t", type, payload.c_str(), static_cast<char*>(nullptr));
         ::_exit(127);
     }
     int status = 0;
