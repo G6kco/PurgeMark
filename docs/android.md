@@ -2,7 +2,7 @@
 
 The Android app resets a phone and leaves behind a signed record of what the phone was and how its storage was protected just before the reset. A computer running `pmark` (the station) hands the phone a one-time challenge and checks the record afterwards.
 
-This is still in progress. The app builds and runs in the emulator, but the whole flow, including the factory reset, hasn't been tried on a real phone. `verify` also leaves out some checks, listed under [what's missing](#whats-missing), so treat a `PASSED` as strong evidence rather than proof.
+This is still in progress. The app builds and runs in the emulator, but the whole flow, including the factory reset, hasn't been tried on a real phone. The station's checks have been run against real attestation chains from Google's samples, but not yet against one made by a phone running the app. `verify` also leaves out some checks, listed under [what's missing](#whats-missing), so treat a `PASSED` as strong evidence rather than proof.
 
 ## Why a factory reset
 

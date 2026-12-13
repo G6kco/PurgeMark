@@ -8,7 +8,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -267,6 +269,78 @@ static void test_chain_must_be_complete_and_in_order() {
     }
 }
 
+// Chains from real keystores, in tests/data/android (see the README there).
+static std::string read_data(const std::string& name) {
+    std::ifstream in(std::string(PM_TEST_DATA_DIR) + "/android/" + name, std::ios::binary);
+    std::ostringstream text;
+    text << in.rdbuf();
+    return text.str();
+}
+
+static std::vector<Cert> read_chain(const std::string& name) {
+    const std::string pem = read_data(name);
+    std::unique_ptr<BIO, decltype(&BIO_free)> bio(BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size())), BIO_free);
+    std::vector<Cert> chain;
+    while (X509* cert = PEM_read_bio_X509(bio.get(), nullptr, nullptr, nullptr)) chain.emplace_back(cert, X509_free);
+    return chain;
+}
+
+// We don't hold these keys, so the record gets a well-formed signature that can't verify.
+static json record_from_chain(const std::vector<Cert>& chain, const std::string& level) {
+    json certs = json::array();
+    for (const auto& c : chain) certs.push_back(to_b64(c.get()));
+    return {{"schema", pm::kAndroidRecordSchema},
+            {"record_id", "real-chain"},
+            {"challenge", {{"value", pm::base64url_encode({'a', 'b', 'c'})}, {"source", "station"}}},
+            {"key", {{"security_level", level}, {"attestation_chain", certs}}},
+            {"signature", pm::base64_encode(std::vector<std::uint8_t>(64, 0))}};
+}
+
+static void test_real_chains() {
+    const std::string roots = read_data("google-roots.pem");
+    CHECK(roots.find("BEGIN CERTIFICATE") != std::string::npos);
+    const std::vector<std::uint8_t> abc = {'a', 'b', 'c'};
+
+    struct Case {
+        const char* file;
+        const char* level;
+        bool chain_ok;
+        bool google_root;
+    };
+    const Case cases[] = {
+        {"ec-tee.pem", "tee", true, true},
+        {"rsa-tee.pem", "tee", true, true},
+        {"rsa-strongbox.pem", "strongbox", true, false},
+        {"ec-strongbox.pem", "strongbox", false, false},  // leaf not signed by the next certificate
+    };
+    for (const auto& c : cases) {
+        const auto chain = read_chain(c.file);
+        CHECK(chain.size() == 4);
+        if (chain.size() != 4) continue;
+        const auto r = pm::check_android_record(record_from_chain(chain, c.level), abc, roots);
+        CHECK(r.error.empty());
+        CHECK(r.chain_ok == c.chain_ok);
+        CHECK(r.root_trusted == std::optional<bool>(c.google_root));
+        CHECK(r.security_level == c.level);
+        CHECK(r.level_consistent);
+        CHECK(r.challenge_in_attestation);
+        CHECK(r.challenge_expected == std::optional<bool>(true));
+        CHECK(!r.signature_ok);
+        CHECK(!r.passed());
+
+        // The signature is the only thing missing: with it, a good chain to a Google root passes.
+        auto signed_copy = r;
+        signed_copy.signature_ok = true;
+        CHECK(signed_copy.passed() == (c.chain_ok && c.google_root));
+    }
+
+    // The same chain with a different station challenge isn't accepted.
+    const auto other = pm::check_android_record(record_from_chain(read_chain("ec-tee.pem"), "tee"),
+                                                std::vector<std::uint8_t>{'x', 'y', 'z'}, roots);
+    CHECK(other.chain_ok);
+    CHECK(other.challenge_expected == std::optional<bool>(false));
+}
+
 int main() {
     test_base64url();
     test_challenge();
@@ -276,5 +350,6 @@ int main() {
     test_forged_leaf_under_attested_key();
     test_signer_must_be_allowed_to_sign_certs();
     test_chain_must_be_complete_and_in_order();
+    test_real_chains();
     return finish("android");
 }

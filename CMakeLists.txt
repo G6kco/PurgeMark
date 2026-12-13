@@ -87,4 +87,5 @@ if(PM_BUILD_TESTS)
   endforeach()
   # Builds certificate chains to test the record checks against.
   target_link_libraries(test_android PRIVATE OpenSSL::Crypto)
+  target_compile_definitions(test_android PRIVATE PM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
 endif()
