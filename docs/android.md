@@ -8,6 +8,18 @@ This is still in progress. The whole flow has been tried once on a real phone: a
 
 An app can't reach the raw flash, so overwriting isn't an option. Phones from Android 10 on are required to encrypt user data, and a factory reset throws away the keys, which leaves the old data unreadable. The app needs Android 10 or later, and won't continue if the phone reports that its storage isn't encrypted.
 
+## Installing
+
+Download `purgemark-android-0.4.1.apk` from the [0.4.1 release](https://github.com/spryzz3n/PurgeMark/releases/tag/v0.4.1), copy it to the phone and open it in the file manager. Android asks you to allow installs from that app first. On Xiaomi phones `adb install` is blocked unless you sign in to a Mi account, so the file manager is the easier route there.
+
+Every release is signed with the same key. To check a download, run `apksigner verify --print-certs` on it; the certificate's SHA-256 should be:
+
+```
+daf56b61ace02271087865a4151a8415c64f42576342f4aeb88d7c7b843ffc56
+```
+
+Updates only install over an app signed with that same key, so the debug builds you make yourself have to be uninstalled first.
+
 ## Using it
 
 1. On the station, make a challenge:
