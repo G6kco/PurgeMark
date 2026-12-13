@@ -2,12 +2,13 @@
 
 ## Unit tests
 
-`ctest` runs four suites, none of which need root or real disks:
+`ctest` runs five suites, none of which need root or real disks:
 
 - **device**: builds a fake sysfs tree (NVMe, SATA, USB, a disk held by LVM, a loop device, an empty card reader, an NVMe multipath path node) and checks discovery and the safety checks against it.
 - **identify**: parses synthetic NVMe and ATA identify data, checks method ranking, and checks the exact bytes of every ATA PASS-THROUGH command and the parsing of both sense-data formats.
 - **crypto**: canonical JSON (including the RFC 8785 key-order example), Ed25519 signing and tamper detection, key files, and the offset-addressable keystream.
 - **erase**: overwrite, both verification modes and cancellation, run against image files.
+- **android**: the station's checks on phone records. Most cases build their certificate chains in code, including forged ones. Four chains from real keystores, taken from Google's attestation samples, check that genuine chains get through path validation and are matched against Google's published roots. They're in `tests/data/android`.
 
 `node verifier/test.js` checks that a certificate signed by the C++ tool verifies in the JavaScript verifier.
 

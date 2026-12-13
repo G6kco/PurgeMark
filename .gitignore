@@ -9,6 +9,8 @@ compile_commands.json
 *.pem
 *.key
 *.p12
+# Public test certificates, no keys
+!tests/data/android/*.pem
 
 build-iso/
 
