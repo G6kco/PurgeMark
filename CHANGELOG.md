@@ -2,6 +2,13 @@
 
 Releases are on the [releases page](https://github.com/spryzz3n/PurgeMark/releases). Versions before 1.0 are previews and the certificate format may still change.
 
+## Unreleased
+
+Android:
+
+- Tested end to end on a real phone (Redmi Note 7S, Android 10): the record passed `verify` and the app's reset worked.
+- The station's record checks are also tested against real attestation chains from Google's samples.
+
 ## 0.4.0 (2026-12-12)
 
 Erasing and verifying:
