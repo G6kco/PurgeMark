@@ -2,10 +2,14 @@
 
 Releases are on the [releases page](https://github.com/spryzz3n/PurgeMark/releases). Versions before 1.0 are previews and the certificate format may still change.
 
-## Unreleased
+## 0.4.1 (not released yet)
+
+An Android-only release. The ISO hasn't changed, so it stays at 0.4.0.
 
 Android:
 
+- The app is now published as a signed APK, `purgemark-android-0.4.1.apk`.
+- The app has its own icon, with a single-colour version for themed icons.
 - Tested end to end on a real phone (Redmi Note 7S, Android 10): the record passed `verify` and the app's reset worked.
 - The station's record checks are also tested against real attestation chains from Google's samples.
 

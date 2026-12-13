@@ -30,7 +30,7 @@ Written but not yet run on real hardware: NVMe Sanitize and ATA SANITIZE. QEMU d
 
 The check for a hidden area on SATA drives (HPA or DCO) is also only covered by unit tests so far. A real-drive test is next.
 
-An Android app for phones is in progress. The whole flow, from challenge to factory reset, has been tested on one real phone so far (a Redmi Note 7S on Android 10). [docs/android.md](docs/android.md) describes how it works and what's still missing.
+An Android app for phones is in progress. The whole flow, from challenge to factory reset, has been tested on one real phone so far (a Redmi Note 7S on Android 10). The APK is on the [releases page](https://github.com/spryzz3n/PurgeMark/releases), and [docs/android.md](docs/android.md) describes how to install it, how it works and what's still missing.
 
 ## How it works
 
