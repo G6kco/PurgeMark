@@ -1,6 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Release signing reads a properties file kept outside the repo, named by
+// PM_RELEASE_PROPERTIES (storeFile, storePassword, keyAlias, keyPassword).
+// Without it the release build comes out unsigned.
+val releaseProps = System.getenv("PM_RELEASE_PROPERTIES")?.let { path ->
+    Properties().apply { file(path).inputStream().use { load(it) } }
 }
 
 android {
@@ -13,13 +22,25 @@ android {
         // Stays at 33: from 34 on, wipeData() from a device admin only removes the calling user,
         // and wipeDevice() needs a permission normal apps can't hold.
         targetSdk = 33
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.4.1"
+    }
+
+    signingConfigs {
+        if (releaseProps != null) {
+            create("release") {
+                storeFile = file(releaseProps.getProperty("storeFile"))
+                storePassword = releaseProps.getProperty("storePassword")
+                keyAlias = releaseProps.getProperty("keyAlias")
+                keyPassword = releaseProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (releaseProps != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 
