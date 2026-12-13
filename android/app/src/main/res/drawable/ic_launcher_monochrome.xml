@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour version for themed icons (Android 13 and later). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54.00,21.00A33,33 0,0 1 57.99,21.24M62.90,22.22A33,33 0,0 1 66.68,23.53M71.15,25.80A33,33 0,0 1 74.43,28.08M78.12,31.48A33,33 0,0 1 80.66,34.56M83.30,38.82A33,33 0,0 1 84.92,42.47M86.31,47.29A33,33 0,0 1 86.88,51.24M86.92,56.25A33,33 0,0 1 86.41,60.22M85.09,65.05A33,33 0,0 1 83.53,68.73M80.96,73.03A33,33 0,0 1 78.46,76.15M74.83,79.60A33,33 0,0 1 71.58,81.93M67.15,84.27A33,33 0,0 1 63.39,85.64M58.49,86.69A33,33 0,0 1 54.51,87.00M49.51,86.69A33,33 0,0 1 45.59,85.91M40.85,84.27A33,33 0,0 1 37.29,82.46M33.17,79.60A33,33 0,0 1 30.23,76.89M27.04,73.03A33,33 0,0 1 24.94,69.63M22.91,65.05A33,33 0,0 1 21.80,61.21M21.08,56.25A33,33 0,0 1 21.05,52.25M21.69,47.29A33,33 0,0 1 22.74,43.43M24.70,38.82A33,33 0,0 1 26.75,35.39M29.88,31.48A33,33 0,0 1 32.78,28.72M36.85,25.80A33,33 0,0 1 40.39,23.94M45.10,22.22A33,33 0,0 1 49.00,21.38"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M54,30a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M43,55L51,63L66,45"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
