@@ -2,13 +2,14 @@
 
 Releases are on the [releases page](https://github.com/spryzz3n/PurgeMark/releases). Versions before 1.0 are previews and the certificate format may still change.
 
-## 0.4.1 (not released yet)
+## 0.4.1 (2026-12-16)
 
 Erasing:
 
 - NVMe Format (crypto erase) and NVMe Sanitize (crypto and block erase) passed on a real SSD, a Samsung 980. Sanitize stays experimental until it has run on more drives.
 - PurgeMark warns, on screen and in the certificate (`device.hidden_area_check`), when a drive supports an HPA and its real size can't be read.
 - Firmware erases no longer show a made-up speed.
+- An overwrite of a faulty 1 TB USB hard drive failed verification, and the certificate says `failed`. An overwrite hasn't passed on a real drive yet, only on virtual disks and images.
 
 Live ISO:
 
