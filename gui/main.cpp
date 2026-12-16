@@ -786,8 +786,13 @@ private:
         const double rate = secs > 0 && !(reading_back && done >= total) ? done / secs : 0;
         const long eta = rate > 0 ? static_cast<long>((total - done) / rate) : 0;
         char stats[128];
-        std::snprintf(stats, sizeof stats, "%.1f%%    %s/s    about %ldm %02lds left", 100.0 * done / total,
-                      human_size(static_cast<std::uint64_t>(rate)).c_str(), eta / 60, eta % 60);
+        // Firmware erases report a fraction done, not bytes, so they have no speed to show.
+        if (running_method_ == pm::Method::Overwrite) {
+            std::snprintf(stats, sizeof stats, "%.1f%%    %s/s    about %ldm %02lds left", 100.0 * done / total,
+                          human_size(static_cast<std::uint64_t>(rate)).c_str(), eta / 60, eta % 60);
+        } else {
+            std::snprintf(stats, sizeof stats, "%.1f%%", 100.0 * done / total);
+        }
         gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progress_bar_), done / total);
         gtk_label_set_text(GTK_LABEL(progress_stats_), stats);
         const std::string state = !verifying_          ? pm::to_string(running_method_) + "..."
