@@ -4,7 +4,15 @@ Releases are on the [releases page](https://github.com/spryzz3n/PurgeMark/releas
 
 ## 0.4.1 (not released yet)
 
-An Android-only release. The ISO hasn't changed, so it stays at 0.4.0.
+Erasing:
+
+- NVMe Format (crypto erase) and NVMe Sanitize (crypto and block erase) passed on a real SSD, a Samsung 980. Sanitize stays experimental until it has run on more drives.
+- PurgeMark warns, on screen and in the certificate (`device.hidden_area_check`), when a drive supports an HPA and its real size can't be read.
+- Firmware erases no longer show a made-up speed.
+
+Live ISO:
+
+- `smartd` no longer runs, so nothing scans the drives at boot. It could hang USB enclosures.
 
 Android:
 

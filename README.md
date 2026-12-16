@@ -26,9 +26,11 @@ Early, and not something to point at a disk you care about yet. What exists and 
 - refusing NVMe erases that reach the whole controller while another namespace on it is in use
 - an optional full read-back after an overwrite, instead of the default sample (tried on a loop device rather than a VM)
 
-Written but not yet run on real hardware: NVMe Sanitize and ATA SANITIZE. QEMU doesn't emulate either, so they're marked experimental. The UI lists them when a drive supports them but never picks them by default, and ATA SANITIZE stays off entirely for drives behind a USB bridge. ATA Security Erase isn't implemented, on purpose: if it fails halfway the drive can stay password-locked.
+On real hardware, NVMe Format (crypto erase) and NVMe Sanitize (crypto and block erase) have each passed once, all on the same Samsung SSD 980.
 
-The check for a hidden area on SATA drives (HPA or DCO) is also only covered by unit tests so far. A real-drive test is next.
+ATA SANITIZE and the overwrite form of NVMe Sanitize haven't run on a real drive yet, and QEMU doesn't emulate them. All the sanitize methods are still marked experimental, since one SSD model isn't much to go on. The UI lists them when a drive supports them but never picks them by default, and ATA SANITIZE stays off entirely for drives behind a USB bridge. ATA Security Erase isn't implemented, on purpose: if it fails halfway the drive can stay password-locked.
+
+The check for a hidden area on SATA drives (HPA or DCO) is only covered by unit tests so far. It still needs a test on a drive connected over SATA.
 
 An Android app for phones is in progress. The whole flow, from challenge to factory reset, has been tested on one real phone so far (a Redmi Note 7S on Android 10). The APK is on the [releases page](https://github.com/spryzz3n/PurgeMark/releases), and [docs/android.md](docs/android.md) describes how to install it, how it works and what's still missing.
 
