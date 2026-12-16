@@ -2,7 +2,7 @@
 
 Website: [purgemark.skysec.org](https://purgemark.skysec.org)
 
-PurgeMark wipes drives and then proves it. You boot a small Linux ISO, pick a disk, and it erases the disk using the drive's own sanitize commands where it can (falling back to an overwrite where it can't), reads the disk back to check the old data is really gone, and writes out a certificate signed with Ed25519 that anyone can verify later.
+PurgeMark wipes drives and then proves it. You boot a small Linux ISO, pick a disk, and it erases the disk using the drive's own erase commands where it can (falling back to an overwrite where it can't), reads the disk back to check the old data is really gone, and writes out a certificate signed with Ed25519 that anyone can verify later.
 
 I started this for Smart India Hackathon 2025 (problem SIH25070, secure data wiping for IT asset recycling). That version didn't work, so this is a rewrite from scratch. [docs/history.md](docs/history.md) has the story.
 
@@ -32,7 +32,7 @@ ATA SANITIZE and the overwrite form of NVMe Sanitize haven't run on a real drive
 
 The check for a hidden area on SATA drives (HPA or DCO) is only covered by unit tests so far. It still needs a test on a drive connected over SATA.
 
-An Android app for phones is in progress. The whole flow, from challenge to factory reset, has been tested on one real phone so far (a Redmi Note 7S on Android 10). The APK is on the [releases page](https://github.com/spryzz3n/PurgeMark/releases), and [docs/android.md](docs/android.md) describes how to install it, how it works and what's still missing.
+There's also an Android app for phones, at the same early stage. The whole flow, from challenge to factory reset, has been tested on one real phone so far (a Redmi Note 7S on Android 10). The APK is on the [releases page](https://github.com/spryzz3n/PurgeMark/releases), and [docs/android.md](docs/android.md) describes how to install it, how it works and what's still missing.
 
 ## How it works
 
@@ -50,7 +50,7 @@ More detail is in [docs/design.md](docs/design.md).
 
 ## Using it
 
-On the live ISO everything happens in a full-screen app that works with a mouse or the keyboard. If graphics can't start on a machine, it falls back to the terminal UI. To keep certificates after power-off, plug in a second USB stick labelled `PM-CERTS` (FAT32 or exFAT). If it holds an `operator.key`, that key is used to sign. Without the stick the certificates stay in RAM and the UI warns you about it. Press `p` twice to power off. Ctrl+Alt+F2 gives you a root shell.
+On the live ISO everything happens in a full-screen app that works with a mouse or the keyboard. If graphics can't start on a machine, it falls back to the terminal UI. To keep certificates after power-off, plug in a second USB stick labelled `PM-CERTS` (FAT32 or exFAT). If it holds an `operator.key`, that key is used to sign. Without the stick the certificates stay in RAM and the UI warns you about it. To power off, click the Power off button twice, or press `p` twice in the terminal UI. Ctrl+Alt+F2 gives you a root shell.
 
 ![Confirming an erase](docs/images/confirm-erase.png)
 
@@ -66,7 +66,7 @@ sudo purgemark-gui                         # the graphical UI (needs GTK4)
 sudo purgemark                             # the terminal UI
 ```
 
-`pmark erase` picks the best tested method by default. `--method` chooses one explicitly, and the untested ones also need `--experimental`. To try it without a spare disk, `pmark erase --image disk.img` works on an image file or a loop device.
+`pmark erase` picks the best tested method by default. `--method` chooses one explicitly, and the sanitize methods, which are still experimental, also need `--experimental`. To try it without a spare disk, `pmark erase --image disk.img` works on an image file or a loop device.
 
 ### Verifying a certificate
 
@@ -76,7 +76,7 @@ The same page is in this repo as [verifier/index.html](verifier/index.html) if y
 
 ## Building
 
-Linux only. You need a C++20 compiler, CMake 3.25+, OpenSSL 3 and nlohmann-json. FTXUI is used from the system if it's installed, otherwise CMake downloads v5.0.0.
+Linux only. You need a C++20 compiler, CMake 3.25+, OpenSSL 3 and nlohmann-json. FTXUI is used from the system if it's installed, otherwise CMake downloads v5.0.0. The graphical app is only built if the GTK4 development files (`libgtk-4-dev` on Debian) and pkg-config are installed.
 
 ```sh
 cmake -S . -B build -G Ninja
@@ -88,7 +88,7 @@ node verifier/test.js
 The ISO needs a Debian 13 machine with live-build:
 
 ```sh
-sudo apt install live-build cmake ninja-build g++ git libssl-dev nlohmann-json3-dev
+sudo apt install live-build cmake ninja-build g++ git libssl-dev nlohmann-json3-dev libgtk-4-dev pkg-config
 sudo iso/build.sh
 ```
 

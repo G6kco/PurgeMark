@@ -2,7 +2,7 @@
 
 The Android app resets a phone and leaves behind a signed record of what the phone was and how its storage was protected just before the reset. A computer running `pmark` (the station) hands the phone a one-time challenge and checks the record afterwards.
 
-This is still in progress. The whole flow has been tried once on a real phone: a Redmi Note 7S on Android 10 (MIUI 12.5, full-disk encryption, TEE key, no StrongBox). Its record passed `verify` with Google's roots, and the app's own reset worked and brought the phone back to its setup screen. Other phones, file-based encryption and StrongBox keys haven't been tried yet. `verify` also leaves out some checks, listed under [what's missing](#whats-missing), so treat a `PASSED` as strong evidence rather than proof.
+This is at an early stage. The whole flow has been tried once on a real phone: a Redmi Note 7S on Android 10 (MIUI 12.5, full-disk encryption, TEE key, no StrongBox). Its record passed `verify` with Google's roots, and the app's own reset worked and brought the phone back to its setup screen. Other phones, file-based encryption and StrongBox keys haven't been tried yet. `verify` also leaves out some checks, listed under [what's missing](#whats-missing), so treat a `PASSED` as strong evidence rather than proof.
 
 ## Why a factory reset
 
