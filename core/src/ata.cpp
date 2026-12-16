@@ -115,6 +115,13 @@ std::optional<HiddenArea> hidden_area(const AtaIdentify& id) {
     return h;
 }
 
+bool hidden_area_unchecked(const AtaIdentify& id) {
+    if (!id.hpa_supported && !id.amac_supported) return false;
+    if (hidden_area(id)) return false;  // already known to hide something
+    const bool native_known = id.native_max && id.native_max->exact;
+    return id.user_sectors == 0 || (!native_known && !id.dco_max_lba);
+}
+
 std::string describe(const HiddenArea& h) {
     const std::string what = h.hpa && h.dco ? "HPA and DCO" : h.hpa ? "HPA" : "DCO";
     std::string size = "an unknown number of sectors";

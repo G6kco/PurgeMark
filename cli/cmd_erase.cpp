@@ -230,6 +230,7 @@ int cmd_erase(const std::vector<std::string_view>& argv) {
               << pm::to_string(pm::nominal_level(job.method, !job.device.rotational)) << ")"
               << (job.method == pm::Method::Overwrite ? ", " + pm::to_string(job.pattern) : "")
               << (job.full_verify ? ", full read-back" : "") << "\n";
+    if (job.device.hidden_area_unchecked) std::cerr << "WARNING: " << pm::kHiddenAreaUncheckedNote << "\n";
     if (!confirm(token, args)) {
         std::cerr << "pmark: confirmation did not match; nothing was written\n";
         return 1;

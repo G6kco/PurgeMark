@@ -23,6 +23,7 @@ struct Device {
     bool rotational = false;
     bool removable = false;
     bool read_only = false;
+    bool hidden_area_unchecked = false;    // set by probe(): an HPA is possible and couldn't be ruled out
     std::vector<std::string> partitions;   // e.g. {"sda1", "sda2"}
     std::vector<std::string> mountpoints;  // of the disk or any of its partitions
     std::vector<std::string> holders;      // dm/md/LVM devices stacked on top
