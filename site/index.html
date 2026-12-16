@@ -127,6 +127,7 @@
         <li><span class="tag done">tested</span>NVMe erases that reach the whole controller are refused while another namespace on it is in use</li>
         <li><span class="tag done">tested</span>Optional full read-back of the whole disk after an overwrite</li>
         <li><span class="tag done">tested</span>NVMe Format and NVMe Sanitize (crypto and block erase) on one real SSD, a Samsung 980. Sanitize is never picked by default</li>
+        <li><span class="tag untested">untested</span>Overwrite on a healthy real drive. It passes on virtual disks; the one real drive tried was faulty, and the read-back check caught it</li>
         <li><span class="tag untested">untested</span>ATA SANITIZE: written, not yet tried on real hardware, never picked by default, and off behind USB bridges</li>
         <li><span class="tag untested">untested</span>Refusing SATA drives with a hidden area (HPA or DCO): unit-tested, a real-drive test is next</li>
         <li><span class="tag planned">in progress</span>An Android app for phones: tested end to end on one real phone so far</li>

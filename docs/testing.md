@@ -42,10 +42,20 @@ The 0.4.0 ISO was booted on a desktop PC with a Samsung SSD 980 500GB. Three era
 
 The same session turned up two problems on a hard drive in a USB enclosure. The ISO was running `smartd`, which upset the enclosure at boot, and nothing warned when a hidden area couldn't be ruled out. Both are fixed after 0.4.0.
 
+## On a faulty hard drive
+
+The 0.4.0 ISO also overwrote a 1 TB hard drive, already known to be damaged, in a USB enclosure with a JMicron bridge. All 931.5 GiB were written at an average of 132.7 MB/s, and no write returned an error. The read-back then found 10 of 1002 samples that didn't match, the first about 214.5 GB in, so PurgeMark reported `FAILED` and signed a certificate with the result `failed`.
+
+A plain `dd` read of the same area afterwards stalled, then the drive dropped off the USB bus by itself and came back. That points to the hardware, but not to which part: it could be the disk, the enclosure or the cable. The random pattern was also compared, in write-sized and sample-sized pieces, at offsets across a 1 TB range, with no differences.
+
+So this run shows verification catching a bad erase that the drive had reported as fine. It isn't a passing overwrite, and the drive doesn't count as erased.
+
 ## On a real phone
 
 The Android flow was run once on a Redmi Note 7S (Android 10, MIUI 12.5, full-disk encryption, TEE key). MIUI refuses `adb install`, so the APK was copied to the phone and installed from the file manager. `pmark android begin` made the challenge, the record came off the phone with `adb pull`, and `pmark android verify` with Google's current roots gave `PASSED`. The app's reset then ran without MIUI stepping in, and the phone came back at its setup screen.
 
 ## Not tested yet
+
+An overwrite hasn't passed on a real drive yet. The only one tried was the faulty disk above.
 
 ATA SANITIZE and NVMe Sanitize's overwrite action haven't run against real hardware. The hidden-area check hasn't met a real HPA or DCO either: that needs a drive on a SATA port, because the USB enclosure I tried doesn't pass the commands through properly.

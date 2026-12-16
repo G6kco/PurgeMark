@@ -26,7 +26,7 @@ Early, and not something to point at a disk you care about yet. What exists and 
 - refusing NVMe erases that reach the whole controller while another namespace on it is in use
 - an optional full read-back after an overwrite, instead of the default sample (tried on a loop device rather than a VM)
 
-On real hardware, NVMe Format (crypto erase) and NVMe Sanitize (crypto and block erase) have each passed once, all on the same Samsung SSD 980.
+On real hardware, NVMe Format (crypto erase) and NVMe Sanitize (crypto and block erase) have each passed once, all on the same Samsung SSD 980. The only real drive overwritten so far was a faulty USB hard drive: the writes went through without errors, but the read-back didn't match and PurgeMark marked the erase as failed. [docs/testing.md](docs/testing.md) has the details.
 
 ATA SANITIZE and the overwrite form of NVMe Sanitize haven't run on a real drive yet, and QEMU doesn't emulate them. All the sanitize methods are still marked experimental, since one SSD model isn't much to go on. The UI lists them when a drive supports them but never picks them by default, and ATA SANITIZE stays off entirely for drives behind a USB bridge. ATA Security Erase isn't implemented, on purpose: if it fails halfway the drive can stay password-locked.
 
