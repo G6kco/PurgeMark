@@ -51,6 +51,7 @@ void print_probe(const pm::ProbeResult& r) {
                     a.dco_max_lba ? lba(*a.dco_max_lba).c_str() : "not reported", yes_no(a.hpa_supported),
                     yes_no(a.amac_supported), yes_no(a.dco_supported));
         if (const auto hidden = pm::hidden_area(a)) std::printf("  capacity: HIDDEN AREA, %s\n", pm::describe(*hidden).c_str());
+        if (r.device.hidden_area_unchecked) std::printf("  WARNING: %s\n", pm::kHiddenAreaUncheckedNote);
     }
 
     std::printf("  methods (best first):\n");

@@ -484,6 +484,9 @@ private:
         if (r->ata && r->ata->security_frozen) {
             append(detail_, label("Security-frozen: suspend and resume the machine to unlock ATA erase.", "warn", true));
         }
+        if (r->device.hidden_area_unchecked) {
+            append(detail_, label(std::string("Warning: ") + pm::kHiddenAreaUncheckedNote + ".", "warn", true));
+        }
         if (!r->identify_error.empty()) append(detail_, label("Identify: " + r->identify_error, "muted", true));
 
         append(detail_, label("Erase methods, best first", "section"));
@@ -541,6 +544,9 @@ private:
         GtkWidget* target = card();
         append(target, label(or_dash(d.model) + "  " + human_size(d.size_bytes), "section"));
         append(target, label(d.path + "    Serial " + or_dash(d.serial), "muted", true));
+        if (d.hidden_area_unchecked) {
+            append(target, label(std::string("Warning: ") + pm::kHiddenAreaUncheckedNote + ".", "warn", true));
+        }
         append(setup_page_, target);
 
         GtkWidget* method = card();

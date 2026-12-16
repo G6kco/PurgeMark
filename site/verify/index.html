@@ -117,6 +117,7 @@ async function render() {
   box.innerHTML = head + `<dl class="facts">
     ${row("Result", c.result)}
     ${row("Drive", [d.model, size(d.capacity_bytes)].filter(Boolean).join(", "))}
+    ${d.hidden_area_check === "incomplete" ? row("Warning", "The hidden-area check was incomplete; the drive may hold sectors the erase never saw") : ""}
     ${row("Serial", d.serial)}
     ${row("Type", [d.bus, d.media].filter(Boolean).join(" / "))}
     ${row("Method", `${s.method_name || s.method} (NIST ${s.nist_level})`)}

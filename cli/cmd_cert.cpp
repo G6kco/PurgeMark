@@ -91,6 +91,9 @@ int cmd_verify_cert(const std::vector<std::string_view>& argv) {
     if (const std::string coverage = ver.value("coverage", ""); !coverage.empty()) checked += ", " + coverage + " of the disk";
     std::cout << "result    : " << cert.value("result", "?") << "\n"
               << "device    : " << dev.value("model", "") << ", serial " << dev.value("serial", "") << "\n"
+              << (dev.value("hidden_area_check", "") == "incomplete"
+                      ? "warning   : hidden-area check was incomplete; the drive may hold sectors the erase never saw\n"
+                      : "")
               << "method    : " << san.value("method_name", "") << " (NIST " << san.value("nist_level", "")
               << ")\n"
               << "verified  : " << (ver.value("passed", false) ? "yes" : "no") << ", " << checked << "\n"
