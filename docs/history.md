@@ -16,4 +16,4 @@ The original version was a handful of bash scripts, a Python/pywebview menu and 
 
 **Nothing was verified.** NIST SP 800-88 expects you to check the result. Now every erase is followed by a read-back.
 
-**The Android app couldn't work as designed.** It signed a record with a key in the phone's keystore, then factory-reset the phone, which destroys that keystore. It also tried to read the IMEI and serial number, which apps haven't been allowed to do since Android 10. The redesign checks a hardware-attested record at a separate station before the reset. It isn't in this repository yet.
+**The Android app couldn't work as designed.** It signed a record with a key in the phone's keystore, then factory-reset the phone, which destroys that keystore. It also tried to read the IMEI and serial number, which apps haven't been allowed to do since Android 10. The redesign checks a hardware-attested record at a separate station before the reset. [android.md](android.md) describes it.

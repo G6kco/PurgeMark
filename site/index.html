@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PurgeMark: erase a drive and prove it</title>
-<meta name="description" content="A bootable USB that erases drives with their own sanitize commands, checks the result, and gives you a signed certificate anyone can verify.">
+<meta name="description" content="A bootable USB that erases drives with their own erase commands where it can, checks the result, and gives you a signed certificate anyone can verify.">
 <link rel="preload" href="assets/fonts/IBMPlexSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -31,7 +31,7 @@
       <div>
         <h1>PurgeMark</h1>
         <p class="tagline">Erase a drive, then prove it.</p>
-        <p class="lede">A bootable USB stick for wiping disks before they're sold, recycled or reused. It erases with the drive's own sanitize commands where it can, reads the disk back to check the old data is really gone, and hands you a signed certificate that anyone can verify.</p>
+        <p class="lede">A bootable USB stick for wiping disks before they're sold, recycled or reused. It uses the drive's own erase command where it can, reads the disk back to check the old data is really gone, and hands you a signed certificate that anyone can verify.</p>
         <div class="actions">
           <a class="btn primary" href="https://github.com/spryzz3n/PurgeMark/releases/download/v0.4.1/purgemark-live-amd64.iso" download>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
@@ -84,7 +84,7 @@
         <div class="card">
           <span class="label">Step 2</span>
           <h3>The drive erases itself</h3>
-          <p>NVMe Sanitize or Format, or ATA SANITIZE, tells the drive to throw away its internal encryption key or wipe its own flash. Drives that can't do that get a full overwrite.</p>
+          <p>On NVMe drives, the Format command tells the drive to throw away its internal encryption key or wipe its own flash. Other drives get a full overwrite. The stronger sanitize commands are there too, but they're experimental and only run if you pick them.</p>
         </div>
         <div class="card">
           <span class="label">Step 3</span>
@@ -94,7 +94,7 @@
         <div class="card">
           <span class="label">Step 4</span>
           <h3>You get a certificate</h3>
-          <p>A JSON file signed with Ed25519, recording the drive, the method, the check and the time. Changing a single character breaks the signature.</p>
+          <p>A JSON file signed with Ed25519, recording the drive, the method, the check and the time. Changing any of those details breaks the signature.</p>
         </div>
       </div>
     </div>
