@@ -7,6 +7,10 @@ systemctl enable purgemark.service
 
 # Nothing in the live system may touch the target drives on its own.
 systemctl mask udisks2.service 2>/dev/null || true
+# smartd scans every drive at boot, which can hang USB bridges. smartctl still
+# works. Not "|| true": the image must not ship with it running. smartd.service
+# is an alias of smartmontools.service.
+systemctl mask smartmontools.service
 for unit in lvm2-monitor.service mdmonitor.service; do
     systemctl mask "$unit" 2>/dev/null || true
 done

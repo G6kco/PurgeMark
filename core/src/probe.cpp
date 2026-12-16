@@ -46,13 +46,15 @@ ProbeResult probe(const Device& dev) {
             }
             r.ata = id.value();
             // Read-only queries for capacity the drive keeps hidden. A drive or
-            // bridge that doesn't answer leaves these empty, which hides nothing.
+            // bridge that doesn't answer leaves these empty, and the operator is
+            // warned if that leaves a possible HPA unchecked.
             if (Fd fd(::open(dev.path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC)); fd) {
                 if (auto n = ata_read_native_max(fd.get(), *r.ata)) r.ata->native_max = n.value();
                 if (r.ata->dco_supported) {
                     if (auto d = ata_dco_max_lba(fd.get())) r.ata->dco_max_lba = d.value();
                 }
             }
+            r.device.hidden_area_unchecked = hidden_area_unchecked(*r.ata);
             break;
         }
         case Bus::Virtio:

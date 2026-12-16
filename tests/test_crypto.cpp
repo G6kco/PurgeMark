@@ -76,6 +76,13 @@ static json sample_body() {
     return pm::make_certificate_body(in);
 }
 
+static void test_hidden_area_field() {
+    pm::CertificateInput in;
+    CHECK(!pm::make_certificate_body(in)["device"].contains("hidden_area_check"));
+    in.device.hidden_area_unchecked = true;
+    CHECK(pm::make_certificate_body(in)["device"]["hidden_area_check"] == "incomplete");
+}
+
 static void test_certificate() {
     const auto key = pm::SigningKey::generate();
     const auto body = sample_body();
@@ -160,6 +167,7 @@ int main() {
     test_canonical();
     test_base64();
     test_certificate();
+    test_hidden_area_field();
     test_key_files();
     test_keystream();
     CHECK(pm::uuid_v4().size() == 36 && pm::uuid_v4()[14] == '4');

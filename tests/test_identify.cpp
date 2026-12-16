@@ -449,6 +449,28 @@ int main() {
         CHECK(pm::rank_methods(dev, std::nullopt, id).front().available);
     }
 
+    // An HPA that couldn't be ruled out is flagged; either maximum settles it
+    {
+        pm::AtaIdentify id;
+        id.user_sectors = 1953525168;
+        CHECK(!pm::hidden_area_unchecked(id));  // no HPA support, nothing to check
+        id.hpa_supported = true;
+        CHECK(pm::hidden_area_unchecked(id));
+        id.native_max = pm::AtaIdentify::NativeMax{1953525167, false};  // low 24 bits aren't proof
+        CHECK(pm::hidden_area_unchecked(id));
+        id.native_max = pm::AtaIdentify::NativeMax{1953525167, true};
+        CHECK(!pm::hidden_area_unchecked(id));
+        id.native_max.reset();
+        id.dco_max_lba = 1953525167;  // a USB hard drive that only answered DCO IDENTIFY
+        CHECK(!pm::hidden_area_unchecked(id) && !pm::hidden_area(id));
+        id.user_sectors = 20971520;  // the same drive with an HPA: found, not merely unchecked
+        CHECK(!pm::hidden_area_unchecked(id) && pm::hidden_area(id));
+        pm::AtaIdentify amac;
+        amac.user_sectors = 1000;
+        amac.amac_supported = true;
+        CHECK(pm::hidden_area_unchecked(amac));
+    }
+
     // Garbage sense data never parses into registers
     {
         std::array<std::uint8_t, 8> junk{0x72, 0x05, 0x24, 0, 0, 0, 0, 40};  // length beyond buffer

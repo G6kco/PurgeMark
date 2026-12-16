@@ -268,6 +268,9 @@ private:
             el.push_back(text(std::string(g->warn) + "Security-frozen: suspend and resume to unlock ATA erase") |
                          color(Color::Yellow));
         }
+        if (d.hidden_area_unchecked) {
+            el.push_back(paragraph(std::string(g->warn) + pm::kHiddenAreaUncheckedNote) | color(Color::Yellow));
+        }
         if (!r.identify_error.empty()) el.push_back(paragraph("identify: " + r.identify_error) | dim);
         el.push_back(separator());
         el.push_back(text("Erase methods, best first") | bold);
@@ -343,6 +346,9 @@ private:
                               vbox({
                                   text(or_dash(d.model) + "  " + human_size(d.size_bytes)) | bold,
                                   text(d.path + "   serial " + or_dash(d.serial)),
+                                  d.hidden_area_unchecked
+                                      ? paragraph(std::string(g->warn) + pm::kHiddenAreaUncheckedNote) | color(Color::Yellow)
+                                      : emptyElement(),
                               })),
                        window(text(" Method "),
                               vbox({

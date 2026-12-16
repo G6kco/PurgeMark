@@ -77,6 +77,7 @@ json make_certificate_body(const CertificateInput& in) {
         {"sanitization", sanitization},
         {"verification", verification},
     };
+    if (d.hidden_area_unchecked) body["device"]["hidden_area_check"] = "incomplete";
     if (!in.operator_name.empty() || !in.organization.empty()) {
         body["operator"] = {{"name", in.operator_name}, {"organization", in.organization}};
     }
