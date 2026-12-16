@@ -24,7 +24,7 @@ Early, and not something to point at a disk you care about yet. What exists and 
 - signed certificates, a command-line verifier and a browser verifier
 - refusing to touch disks that are mounted, used as swap, or part of LVM/RAID/LUKS
 - refusing NVMe erases that reach the whole controller while another namespace on it is in use
-- an optional full read-back after an overwrite, instead of the default sample (tried on a loop device rather than a VM)
+- an optional full read-back after an overwrite, instead of the default sample
 
 On real hardware, NVMe Format (crypto erase) and NVMe Sanitize (crypto and block erase) have each passed once, all on the same Samsung SSD 980. The only real drive overwritten so far was a faulty USB hard drive: the writes went through without errors, but the read-back didn't match and PurgeMark marked the erase as failed. [docs/testing.md](docs/testing.md) has the details.
 
