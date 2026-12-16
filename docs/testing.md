@@ -36,10 +36,16 @@ That first boot found several real problems, all fixed:
 
 After the fixes it boots unattended in both modes. It erases a disk, writes the certificate to the USB stick, and powers off cleanly from `p p` or the power button. The certificate still verified after the stick was read back on another machine.
 
+## On a real SSD
+
+The 0.4.0 ISO was booted on a desktop PC with a Samsung SSD 980 500GB. Three erases were run on it one after another from the tty2 shell: NVMe Format with SES=2, NVMe Sanitize crypto erase, and NVMe Sanitize block erase. The drive reported each one complete. The canaries planted beforehand were gone from all 1002 sampled regions each time, and `pmark verify-cert` accepted all three certificates. There was no independent full read of the drive afterwards.
+
+The same session turned up two problems on a hard drive in a USB enclosure. The ISO was running `smartd`, which upset the enclosure at boot, and nothing warned when a hidden area couldn't be ruled out. Both are fixed after 0.4.0.
+
 ## On a real phone
 
 The Android flow was run once on a Redmi Note 7S (Android 10, MIUI 12.5, full-disk encryption, TEE key). MIUI refuses `adb install`, so the APK was copied to the phone and installed from the file manager. `pmark android begin` made the challenge, the record came off the phone with `adb pull`, and `pmark android verify` with Google's current roots gave `PASSED`. The app's reset then ran without MIUI stepping in, and the phone came back at its setup screen.
 
 ## Not tested yet
 
-NVMe Sanitize and ATA SANITIZE haven't run against real hardware. That needs a spare SSD passed through to a VM (or a spare machine), which I haven't set up yet.
+ATA SANITIZE and NVMe Sanitize's overwrite action haven't run against real hardware. The hidden-area check hasn't met a real HPA or DCO either: that needs a drive on a SATA port, because the USB enclosure I tried doesn't pass the commands through properly.
