@@ -53,6 +53,9 @@ extern "C" void on_sigint(int) { g_cancel.store(true); }
 
 class ProgressPrinter {
 public:
+    // Firmware erases report a fraction done, not bytes, so they have no speed to show.
+    explicit ProgressPrinter(bool counts_bytes) : counts_bytes_(counts_bytes) {}
+
     bool operator()(std::uint64_t done, std::uint64_t total) {
         const auto now = Clock::now();
         if (now - last_ >= std::chrono::milliseconds(500) || done == total) {
@@ -60,9 +63,13 @@ public:
             const double secs = std::chrono::duration<double>(now - start_).count();
             const double rate = secs > 0 ? static_cast<double>(done) / secs : 0;
             const long eta = rate > 0 ? static_cast<long>(static_cast<double>(total - done) / rate) : 0;
-            std::fprintf(stderr, "\r  %5.1f%%  %s/s  ETA %ldm%02lds   ",
-                         100.0 * static_cast<double>(done) / static_cast<double>(total),
-                         human_size(static_cast<std::uint64_t>(rate)).c_str(), eta / 60, eta % 60);
+            const double percent = 100.0 * static_cast<double>(done) / static_cast<double>(total);
+            if (counts_bytes_) {
+                std::fprintf(stderr, "\r  %5.1f%%  %s/s  ETA %ldm%02lds   ", percent,
+                             human_size(static_cast<std::uint64_t>(rate)).c_str(), eta / 60, eta % 60);
+            } else {
+                std::fprintf(stderr, "\r  %5.1f%%", percent);
+            }
             if (done == total) std::fputc('\n', stderr);
         }
         return !g_cancel.load();
@@ -72,6 +79,7 @@ private:
     using Clock = std::chrono::steady_clock;
     Clock::time_point start_ = Clock::now();
     Clock::time_point last_{};
+    bool counts_bytes_;
 };
 
 bool confirm(const std::string& token, const Args& args) {
@@ -259,7 +267,7 @@ int cmd_erase(const std::vector<std::string_view>& argv) {
     }
 
     std::signal(SIGINT, on_sigint);
-    job.progress = ProgressPrinter{};
+    job.progress = ProgressPrinter(job.method == pm::Method::Overwrite);
     auto input = pm::run_erase(job);
     std::signal(SIGINT, SIG_DFL);
     input.operator_name = args.get("operator");
