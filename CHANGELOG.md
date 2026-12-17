@@ -8,6 +8,13 @@ Releases are on the [releases page](https://github.com/spryzz3n/PurgeMark/releas
 
 ## 0.4.1 (2026-12-16)
 
+Known issues, to be fixed in 0.4.2:
+
+- If a drive is swapped after the scan and the new one gets the same device name, PurgeMark can erase the new drive. Rescan right before every erase, and don't swap drives while the app is open or the CLI is waiting for confirmation.
+- If the `PM-CERTS` stick is full or unplugged, the apps can lose the certificate and show a good erase as failed. Plug in a stick with free space before booting and leave it in until the certificate is saved.
+- Some NVMe erases cover every namespace on the drive, and the confirm screen doesn't say so. Namespaces used by ZFS or a multi-device btrfs may not be detected as in use, so don't erase a drive that has one.
+- `pmark verify-cert` reports success without `--trusted-key` even though it can't tell who signed the certificate. Always pass `--trusted-key` in scripts.
+
 Erasing:
 
 - NVMe Format (crypto erase) and NVMe Sanitize (crypto and block erase) passed on a real SSD, a Samsung 980. Sanitize stays experimental until it has run on more drives.
