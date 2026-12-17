@@ -11,11 +11,39 @@
 #include "pm/blockio.hpp"
 #include "pm/crypto.hpp"
 #include "pm/nvme.hpp"
+#include "pm/probe.hpp"
 #include "pm/safety.hpp"
+
+#ifndef BLKGETDISKSEQ
+#define BLKGETDISKSEQ _IOR(0x12, 128, __u64)  // Linux 5.15
+#endif
 
 namespace pm {
 
 namespace {
+
+// Device names get reused, so make sure the opened disk is the one that was
+// confirmed. While it is held open its name can't move to another drive.
+Result<bool> check_identity(const Target& t, const Device& confirmed) {
+    const auto changed = [&] {
+        return Result<bool>::fail(t.path() + ": " + kDriveChangedNote + "; nothing was written");
+    };
+    if (!t.is_block_device()) return Result<bool>::ok(true);
+    if (confirmed.size_bytes != 0 && confirmed.size_bytes != t.size()) return changed();
+
+    __u64 seq = 0;
+    if (confirmed.diskseq != 0 && ::ioctl(t.fd(), BLKGETDISKSEQ, &seq) == 0) {
+        return seq == confirmed.diskseq ? Result<bool>::ok(true) : changed();
+    }
+    // Older kernels: ask the drive itself again. Loop devices have no identity to ask for.
+    if (confirmed.name.rfind("loop", 0) == 0) return Result<bool>::ok(true);
+    const auto found = find_device(t.path());
+    if (!found) return changed();
+    const auto now = probe(*found).device;
+    // Both sides were probed, so here a serial that went missing counts as well.
+    if (drive_changed(confirmed, now) || confirmed.serial != now.serial) return changed();
+    return Result<bool>::ok(true);
+}
 
 SamplePlan make_plan(const Target& t, const EraseJob& job) {
     std::uint64_t seed = 0;
@@ -175,6 +203,10 @@ void run_firmware(const EraseJob& job, CertificateInput& in) {
         return;
     }
     const auto& t = *target.value();
+    if (const auto same = check_identity(t, in.device); !same) {
+        rec.error = same.error();
+        return;
+    }
     if (in.device.size_bytes == 0) in.device.size_bytes = t.size();
 
     const auto plan = make_plan(t, job);
@@ -204,6 +236,10 @@ void run_overwrite(const EraseJob& job, CertificateInput& in) {
         return;
     }
     const auto& t = *target.value();
+    if (const auto same = check_identity(t, in.device); !same) {
+        rec.error = same.error();
+        return;
+    }
     if (in.device.size_bytes == 0) in.device.size_bytes = t.size();
 
     rec.pattern = to_string(job.pattern);

@@ -639,9 +639,13 @@ private:
             gtk_label_set_text(GTK_LABEL(setup_error_), "Confirmation does not match. Nothing was written.");
             return;
         }
-        // Re-check right before writing: the drive may have been mounted meanwhile.
+        // Re-check right before writing: the drive may have been swapped or mounted meanwhile.
         const auto fresh = pm::find_device(r->device.name);
-        if (!fresh || !pm::erase_blockers(*fresh).empty()) {
+        if (!fresh || pm::drive_changed(r->device, *fresh)) {
+            gtk_label_set_text(GTK_LABEL(setup_error_), "The drive was swapped or removed after the scan. Nothing was written. Go back, rescan and try again.");
+            return;
+        }
+        if (!pm::erase_blockers(*fresh).empty()) {
             gtk_label_set_text(GTK_LABEL(setup_error_), "Drive is now in use. Go back, rescan and try again.");
             return;
         }

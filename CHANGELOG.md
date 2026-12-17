@@ -2,6 +2,10 @@
 
 Releases are on the [releases page](https://github.com/spryzz3n/PurgeMark/releases). Versions before 1.0 are previews and the certificate format may still change.
 
+## Unreleased
+
+- The graphical app, terminal UI and CLI refuse to erase if the drive was swapped after it was scanned ([#9](https://github.com/spryzz3n/PurgeMark/issues/9)). Before this, a new drive that took over the old one's name could be erased.
+
 ## 0.4.1 (2026-12-16)
 
 Erasing:

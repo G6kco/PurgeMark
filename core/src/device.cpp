@@ -145,6 +145,12 @@ std::optional<Device> describe(const fs::path& block_dir, const std::string& nam
     Device d;
     d.name = name;
     d.path = "/dev/" + name;
+    // Read first, so a drive swapped while we read the rest doesn't go unnoticed.
+    try {
+        d.diskseq = std::stoull(read_attr(entry / "diskseq"));
+    } catch (const std::exception&) {
+        d.diskseq = 0;
+    }
     // The size attribute is always in 512-byte units regardless of the logical block size.
     try {
         d.size_bytes = std::stoull(read_attr(entry / "size")) * 512ULL;
