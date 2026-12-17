@@ -20,6 +20,7 @@ struct Device {
     std::string firmware;
     Bus bus = Bus::Unknown;
     std::uint64_t size_bytes = 0;
+    std::uint64_t diskseq = 0;  // new for every disk the kernel attaches; 0 if not exposed (before Linux 5.15)
     bool rotational = false;
     bool removable = false;
     bool read_only = false;

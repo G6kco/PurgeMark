@@ -12,6 +12,13 @@ std::vector<std::string> erase_blockers(const Device& d) {
     return reasons;
 }
 
+bool drive_changed(const Device& confirmed, const Device& now) {
+    if (confirmed.size_bytes != now.size_bytes) return true;
+    if (confirmed.diskseq != 0 && now.diskseq != 0) return confirmed.diskseq != now.diskseq;
+    return confirmed.bus != now.bus || confirmed.model != now.model ||
+           (!confirmed.serial.empty() && !now.serial.empty() && confirmed.serial != now.serial);
+}
+
 namespace {
 
 // "nvme0n1" -> "nvme0n". Empty for anything else.

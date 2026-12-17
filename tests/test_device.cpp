@@ -38,6 +38,7 @@ int main() {
     put(nvme / "device" / "model", "Samsung SSD 980 PRO 500GB  ");
     put(nvme / "device" / "serial", "S5GXNX0R123456");
     put(nvme / "device" / "firmware_rev", "5B2QGXA7");
+    put(nvme / "diskseq", "9");
 
     const auto sda = add_disk(sys, "pci0000:00/0000:00:17.0/ata1/host0/target0:0:0/0:0:0:0", "sda",
                               "1953525168", true);
@@ -94,6 +95,7 @@ int main() {
         CHECK(n->firmware == "5B2QGXA7");
         CHECK(n->size_bytes == 1000215216ULL * 512);
         CHECK(!n->rotational);
+        CHECK(n->diskseq == 9);
         CHECK(pm::erase_blockers(*n).empty());
     }
 
@@ -122,6 +124,33 @@ int main() {
     CHECK(find("loop0") == nullptr);
     CHECK(find("sdd") == nullptr);
     CHECK(find("nvme0c0n1") == nullptr);
+
+    // A drive that took over the name of the confirmed one must be noticed.
+    if (n) {
+        CHECK(!pm::drive_changed(*n, *n));
+        auto other = *n;
+        other.diskseq = 10;  // same model and serial, but attached anew
+        CHECK(pm::drive_changed(*n, other));
+        other = *n;
+        other.size_bytes += 512;
+        CHECK(pm::drive_changed(*n, other));
+    }
+    if (a) {
+        CHECK(a->diskseq == 0);  // older kernel: compare what the drive reports
+        CHECK(a->serial.empty());
+        auto confirmed = *a;
+        confirmed.serial = "WD-1";  // filled in by probe(), so sysfs alone can't contradict it
+        CHECK(!pm::drive_changed(confirmed, *a));
+        auto other = confirmed;
+        other.serial = "WD-2";
+        CHECK(pm::drive_changed(confirmed, other));
+        other = confirmed;
+        other.model = "ST1000DM010";
+        CHECK(pm::drive_changed(confirmed, other));
+        other = confirmed;
+        other.bus = pm::Bus::Usb;
+        CHECK(pm::drive_changed(confirmed, other));
+    }
 
     // A mounted nvme1n2 counts against nvme1n1, but not against nvme10n1, whose
     // name merely starts the same way.
