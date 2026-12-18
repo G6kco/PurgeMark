@@ -5,6 +5,8 @@ Releases are on the [releases page](https://github.com/spryzz3n/PurgeMark/releas
 ## Unreleased
 
 - The graphical app, terminal UI and CLI refuse to erase if the drive was swapped after it was scanned ([#9](https://github.com/spryzz3n/PurgeMark/issues/9)). Before this, a new drive that took over the old one's name could be erased.
+- A certificate that can't be saved, because the `PM-CERTS` stick is full or was pulled out, is no longer lost ([#11](https://github.com/spryzz3n/PurgeMark/issues/11)). The apps keep it in RAM, show the erase as done with the certificate not saved, and offer to try again. The kiosk moves kept certificates to the stick when it next starts, and picks up a stick that was unplugged and plugged back in. A failed save no longer leaves a cut-off file.
+- The terminal UI ignored every key on the progress and result screens: Esc didn't cancel an overwrite, and Enter and `q` didn't leave the result.
 
 ## 0.4.1 (2026-12-16)
 

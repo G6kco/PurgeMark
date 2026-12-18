@@ -178,8 +178,9 @@ private:
 
     std::mutex result_mu_;
     pm::CertificateInput result_;
-    std::string cert_path_;
-    std::string cert_error_;
+    std::optional<nlohmann::json> cert_;  // the signed certificate, kept for a retry
+    pm::CertificateSave cert_save_;
+    std::string cert_error_;  // the certificate couldn't be signed
     std::string key_note_;
 
     const pm::ProbeResult* current() const {
@@ -449,7 +450,9 @@ private:
         if (worker_.joinable()) worker_.join();
         worker_ = std::thread([this, job, key = *key, attestation, op = operator_name_] {
             pm::CertificateInput input;
-            std::string path, error;
+            std::optional<nlohmann::json> signed_cert;
+            pm::CertificateSave save;
+            std::string error;
             // An exception escaping a std::thread would terminate the whole kiosk.
             try {
                 input = pm::run_erase(job);
@@ -457,10 +460,10 @@ private:
                 const auto cert = pm::sign_certificate(pm::make_certificate_body(input), key, attestation);
                 if (!cert) {
                     error = cert.error();
-                } else if (auto saved = pm::save_certificate(cert.value(), opts_.out_dir)) {
-                    path = saved.value();
                 } else {
-                    error = saved.error();
+                    // Kept until it's saved: the erase may have taken hours and can't be redone.
+                    signed_cert = cert.value();
+                    save = pm::save_or_set_aside(*signed_cert, opts_.out_dir);
                 }
             } catch (const std::exception& e) {
                 error = std::string("internal error: ") + e.what();
@@ -470,7 +473,8 @@ private:
             {
                 std::lock_guard lock(result_mu_);
                 result_ = std::move(input);
-                cert_path_ = path;
+                cert_ = std::move(signed_cert);
+                cert_save_ = save;
                 cert_error_ = error;
                 key_note_ = (attestation == pm::Attestation::OperatorKey ? "operator key " : "self-attested key ") +
                             pm::key_id(key.public_raw());
@@ -482,7 +486,8 @@ private:
 
     // --- screen 3: progress --------------------------------------------------------
     Component progress_screen() {
-        auto view = Renderer([this] {
+        // Takes `focused` so it can have focus: the page container passes keys only to a focusable page.
+        auto view = Renderer([this](bool /*focused*/) {
             const double done = static_cast<double>(done_.load());
             const double total = static_cast<double>(total_.load());
             // A full read-back starts again from zero; time it from when it began.
@@ -529,16 +534,19 @@ private:
 
     // --- screen 4: result -------------------------------------------------------------
     Component result_screen() {
-        auto view = Renderer([this] {
+        // Takes `focused` so it can have focus: the page container passes keys only to a focusable page.
+        auto view = Renderer([this](bool /*focused*/) {
             std::lock_guard lock(result_mu_);
             const auto& s = result_.sanitization;
             const auto& v = result_.verification;
-            const bool ok = s.completed && v.passed() && cert_error_.empty();
+            const bool erased = s.completed && v.passed();
+            const bool saved = cert_save_.saved();
             Elements el = {
-                text(ok ? std::string(g->ok) + "Drive sanitized and verified"
-                        : std::string(g->bad) + "Erase did not complete successfully") |
+                text(!erased  ? std::string(g->bad) + "Erase did not complete successfully"
+                     : saved ? std::string(g->ok) + "Drive sanitized and verified"
+                             : std::string(g->warn) + "Drive sanitized and verified, but the certificate was not saved") |
                     bold |
-                    color(ok ? Color::GreenLight : Color::RedLight),
+                    color(!erased ? Color::RedLight : saved ? Color::GreenLight : Color::Yellow),
                 separator(),
                 text("Method        " + pm::to_string(s.method) + " (NIST " + pm::to_string(s.level) + ")"),
             };
@@ -552,17 +560,36 @@ private:
                                   ", " + std::to_string(v.mismatches) + " mismatches"));
             }
             el.push_back(separator());
-            if (!cert_path_.empty()) {
-                el.push_back(text("Certificate   " + cert_path_));
+            const bool retry = cert_ && !saved;
+            if (!cert_) {
+                el.push_back(text("Certificate NOT created: " + cert_error_) | color(Color::RedLight));
+            } else if (saved) {
+                el.push_back(text("Certificate   " + cert_save_.path));
                 el.push_back(text("Signed with   " + key_note_) | dim);
             } else {
-                el.push_back(text("Certificate NOT saved: " + cert_error_) | color(Color::RedLight));
+                el.push_back(paragraph("Certificate NOT saved to " + opts_.out_dir + ": " + cert_save_.error) |
+                             color(Color::RedLight));
+                el.push_back(paragraph(cert_save_.path.empty()
+                                           ? "Kept         in this app only. Don't quit or power off."
+                                           : "Kept         " + cert_save_.path + " (in RAM until power-off)") |
+                             color(Color::Yellow));
+                el.push_back(text("Signed with   " + key_note_) | dim);
+                el.push_back(paragraph(opts_.kiosk && !cert_save_.path.empty()
+                                           ? "Plug in a USB stick labelled PM-CERTS with free space and press q. The "
+                                             "certificate is copied to it when PurgeMark starts again."
+                                           : "Make room or fix the folder, then press s to try again."));
             }
             return vbox({header("Result"), window(text(" Summary "), vbox(std::move(el))), filler(),
-                         footer("Enter back to drive list   q quit")}) |
+                         footer(retry ? "s try saving again   Enter back to drive list   q quit"
+                                      : "Enter back to drive list   q quit")}) |
                    flex;
         });
         return CatchEvent(view, [this](Event e) {
+            if (e == Event::Character('s')) {
+                std::lock_guard lock(result_mu_);
+                if (cert_ && !cert_save_.saved()) pm::retry_save(cert_save_, *cert_, opts_.out_dir);
+                return true;
+            }
             if (e == Event::Return) {
                 refresh();
                 page_ = kList;

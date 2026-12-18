@@ -50,7 +50,7 @@ More detail is in [docs/design.md](docs/design.md).
 
 ## Using it
 
-On the live ISO everything happens in a full-screen app that works with a mouse or the keyboard. If graphics can't start on a machine, it falls back to the terminal UI. To keep certificates after power-off, plug in a second USB stick labelled `PM-CERTS` (FAT32 or exFAT). If it holds an `operator.key`, that key is used to sign. Without the stick the certificates stay in RAM and the UI warns you about it. To power off, click the Power off button twice, or press `p` twice in the terminal UI. Ctrl+Alt+F2 gives you a root shell.
+On the live ISO everything happens in a full-screen app that works with a mouse or the keyboard. If graphics can't start on a machine, it falls back to the terminal UI. To keep certificates after power-off, plug in a second USB stick labelled `PM-CERTS` (FAT32 or exFAT). If it holds an `operator.key`, that key is used to sign. Without the stick the certificates stay in RAM and the UI warns you about it. If saving to the stick fails after an erase, for example because it's full, the certificate is kept in RAM and the app lets you try again or plug in another stick. To power off, click the Power off button twice, or press `p` twice in the terminal UI. Ctrl+Alt+F2 gives you a root shell.
 
 ![Confirming an erase](docs/images/confirm-erase.png)
 
