@@ -486,7 +486,8 @@ private:
 
     // --- screen 3: progress --------------------------------------------------------
     Component progress_screen() {
-        auto view = Renderer([this] {
+        // Takes `focused` so it can have focus: the page container passes keys only to a focusable page.
+        auto view = Renderer([this](bool /*focused*/) {
             const double done = static_cast<double>(done_.load());
             const double total = static_cast<double>(total_.load());
             // A full read-back starts again from zero; time it from when it began.
@@ -533,7 +534,8 @@ private:
 
     // --- screen 4: result -------------------------------------------------------------
     Component result_screen() {
-        auto view = Renderer([this] {
+        // Takes `focused` so it can have focus: the page container passes keys only to a focusable page.
+        auto view = Renderer([this](bool /*focused*/) {
             std::lock_guard lock(result_mu_);
             const auto& s = result_.sanitization;
             const auto& v = result_.verification;
