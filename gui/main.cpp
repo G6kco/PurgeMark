@@ -284,8 +284,9 @@ private:
     GtkWidget* result_page_ = nullptr;
     std::mutex result_mu_;
     pm::CertificateInput result_;
-    std::string cert_path_;
-    std::string cert_error_;
+    std::optional<nlohmann::json> cert_;  // the signed certificate, kept for a retry
+    pm::CertificateSave cert_save_;
+    std::string cert_error_;  // the certificate couldn't be signed
     std::string key_note_;
 
     const pm::ProbeResult* current() const {
@@ -708,7 +709,9 @@ private:
         const std::string op = gtk_editable_get_text(GTK_EDITABLE(operator_entry_));
         worker_ = std::thread([this, job, key = *key, attestation, op] {
             pm::CertificateInput input;
-            std::string path, error;
+            std::optional<nlohmann::json> signed_cert;
+            pm::CertificateSave save;
+            std::string error;
             // An exception escaping a std::thread would take the whole kiosk down.
             try {
                 input = pm::run_erase(job);
@@ -716,10 +719,10 @@ private:
                 const auto cert = pm::sign_certificate(pm::make_certificate_body(input), key, attestation);
                 if (!cert) {
                     error = cert.error();
-                } else if (auto saved = pm::save_certificate(cert.value(), opts_.out_dir)) {
-                    path = saved.value();
                 } else {
-                    error = saved.error();
+                    // Kept until it's saved: the erase may have taken hours and can't be redone.
+                    signed_cert = cert.value();
+                    save = pm::save_or_set_aside(*signed_cert, opts_.out_dir);
                 }
             } catch (const std::exception& e) {
                 error = std::string("internal error: ") + e.what();
@@ -729,7 +732,8 @@ private:
             {
                 std::lock_guard lock(result_mu_);
                 result_ = std::move(input);
-                cert_path_ = path;
+                cert_ = std::move(signed_cert);
+                cert_save_ = save;
                 cert_error_ = error;
                 key_note_ = (attestation == pm::Attestation::OperatorKey ? "operator key " : "self-attested key ") +
                             pm::key_id(key.public_raw());
@@ -828,9 +832,12 @@ private:
         std::lock_guard lock(result_mu_);
         const auto& s = result_.sanitization;
         const auto& v = result_.verification;
-        const bool ok = s.completed && v.passed() && cert_error_.empty();
-        GtkWidget* heading = label(ok ? "Drive sanitized and verified" : "Erase did not complete successfully",
-                                   ok ? "ok" : "bad");
+        const bool erased = s.completed && v.passed();
+        const bool saved = cert_save_.saved();
+        GtkWidget* heading = label(!erased  ? "Erase did not complete successfully"
+                                   : saved ? "Drive sanitized and verified"
+                                           : "Drive sanitized and verified, but the certificate was not saved",
+                                   !erased ? "bad" : saved ? "ok" : "warn");
         gtk_widget_add_css_class(heading, "title");
         append(result_page_, heading);
 
@@ -851,17 +858,53 @@ private:
                            ", " + std::to_string(v.mismatches) + " mismatches",
                        v.passed() ? "ok" : "bad");
         }
-        if (!cert_path_.empty()) {
-            result_row(grid, y++, "Certificate", cert_path_);
+        if (!cert_) {
+            result_row(grid, y++, "Certificate", "Not created: " + cert_error_, "bad");
+        } else if (saved) {
+            result_row(grid, y++, "Certificate", cert_save_.path);
             result_row(grid, y++, "Signed with", key_note_);
         } else {
-            result_row(grid, y++, "Certificate", "Not saved: " + cert_error_, "bad");
+            result_row(grid, y++, "Certificate", "Not saved to " + opts_.out_dir + ": " + cert_save_.error, "bad");
+            result_row(grid, y++, "Kept",
+                       cert_save_.path.empty() ? "In this app only. Don't close it or power off."
+                                               : cert_save_.path + " (in RAM until power-off)",
+                       "warn");
+            result_row(grid, y++, "Signed with", key_note_);
         }
         append(c, grid);
         append(result_page_, c);
+        if (cert_ && !saved) {
+            append(result_page_,
+                   label(opts_.kiosk && !cert_save_.path.empty()
+                             ? "Plug in a USB stick labelled PM-CERTS with free space, then press \"Look for the stick "
+                               "again\". The certificate is copied to it."
+                             : "Make room or fix the folder, then press \"Try saving again\".",
+                         "warn", true));
+        }
 
         GtkWidget* actions = hbox(10);
         append(actions, spacer());
+        if (cert_ && !saved) {
+            GtkWidget* retry = button("Try saving again");
+            g_signal_connect(retry, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) {
+                                 auto* a = static_cast<App*>(p);
+                                 {
+                                     std::lock_guard relock(a->result_mu_);
+                                     pm::retry_save(a->cert_save_, *a->cert_, a->opts_.out_dir);
+                                 }
+                                 a->show_result();
+                             }), this);
+            append(actions, retry);
+            // The kiosk mounts the stick and collects set-aside certificates when it starts.
+            if (opts_.kiosk && !cert_save_.path.empty()) {
+                GtkWidget* again = button("Look for the stick again");
+                g_signal_connect(again, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) {
+                                     auto* a = static_cast<App*>(p);
+                                     if (!a->busy_) g_application_quit(G_APPLICATION(a->gtk_app_));
+                                 }), this);
+                append(actions, again);
+            }
+        }
         GtkWidget* done = button("Back to drive list", "primary");
         g_signal_connect(done, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) {
                              auto* a = static_cast<App*>(p);

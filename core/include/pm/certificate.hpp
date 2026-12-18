@@ -62,7 +62,27 @@ CertificateCheck verify_certificate(const nlohmann::json& cert,
 
 // Writes "<dir>/purgemark-<certificate_id>.json" (created exclusively, fsynced)
 // and returns its path. Creates `dir` if needed.
+// Nothing is left behind if the write fails.
 Result<std::string> save_certificate(const nlohmann::json& cert, const std::string& dir);
+
+// Where the apps put a certificate they couldn't save to the chosen folder. It's
+// RAM on the live ISO, and the kiosk moves anything in it to the PM-CERTS stick
+// the next time it starts.
+inline constexpr const char* kUnsavedCertDir = "/run/purgemark/unsaved";
+
+struct CertificateSave {
+    std::string path;   // where the certificate is now; empty if it couldn't be written anywhere
+    std::string error;  // why it couldn't go to the chosen folder; empty once it has
+    bool saved() const { return !path.empty() && error.empty(); }
+};
+
+// Saves to `dir`, or to `fallback_dir` if that fails, so the record of an erase
+// isn't lost because a USB stick is full or gone.
+CertificateSave save_or_set_aside(const nlohmann::json& cert, const std::string& dir,
+                                  const std::string& fallback_dir = kUnsavedCertDir);
+
+// Tries the chosen folder again and removes the set-aside copy once that works.
+void retry_save(CertificateSave& save, const nlohmann::json& cert, const std::string& dir);
 
 // First 16 hex chars of SHA-256 over the raw public key.
 std::string key_id(std::span<const std::uint8_t> public_raw);

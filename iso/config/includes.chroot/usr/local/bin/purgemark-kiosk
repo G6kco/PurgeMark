@@ -14,6 +14,11 @@ OUT=$RUN/certificates
 KEY=
 VOLATILE=--certs-volatile
 
+# A stick that was pulled out stays mounted with nothing behind it. Let go of
+# that mount, so a stick plugged back in (often under a new name) gets used.
+if mountpoint -q "$MNT" && [ "$(findmnt -n -o SOURCE "$MNT")" != "$CERTS_DEV" ]; then
+    umount -l "$MNT"
+fi
 if [ -n "$CERTS_DEV" ]; then
     mkdir -p "$MNT"
     if mountpoint -q "$MNT" || mount "$CERTS_DEV" "$MNT"; then
@@ -23,6 +28,18 @@ if [ -n "$CERTS_DEV" ]; then
     fi
 fi
 mkdir -p "$OUT"
+
+# Certificates the app couldn't save (stick full or gone) wait in RAM. Move them
+# to wherever certificates go now, deleting each copy only once it's written.
+for f in "$RUN"/unsaved/purgemark-*.json; do
+    [ -f "$f" ] || continue
+    dest="$OUT/$(basename "$f")"
+    if cp "$f" "$dest" && sync; then
+        rm -f "$f"
+    else
+        rm -f "$dest"  # a cut-off copy on a full stick; the one in RAM stays
+    fi
+done
 mkdir -p -m 700 "$RUN/xdg"
 
 # --experimental lists the untested firmware sanitize methods (marked as such);

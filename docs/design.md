@@ -53,6 +53,8 @@ The live system boots with `noswap`, doesn't auto-mount anything, and has udisks
 
 The sanitize commands are labelled experimental until they've been tested on more real drives. `auto` and the UI's default only ever pick tested methods. If a sanitize fails, PurgeMark sends the command that lets the drive leave its "sanitize failed" state (AUSE on NVMe, FAILURE MODE plus CLEAR on ATA), so a failure doesn't leave the drive refusing all access. Status polling gives up after five consecutive errors or 24 hours. Every erase runs inside a catch-all that turns an unexpected exception into a failed certificate instead of a crashed kiosk.
 
+The certificate may be the only record of an erase that took hours, so it isn't thrown away when it can't be saved. If the `PM-CERTS` stick is full, read-only or was pulled out, the apps put the certificate in `/run/purgemark/unsaved` (RAM) and say so on the result screen, next to a button to try again. A half-written file is deleted rather than left looking like a certificate that fails to verify. When the kiosk starts, which "Look for the stick again" makes it do, it mounts whichever `PM-CERTS` stick is plugged in and moves those certificates onto it. The CLI prints the certificate to the terminal instead.
+
 ATA SANITIZE stays off for drives in a USB enclosure, even with `--experimental`. A lot of USB-to-SATA bridges drop the command, time out while the drive is still busy, or reset half way, and the drive can end up stuck in the sanitize-failed state with nothing on the other side able to clear it. The UI lists the method but greys it out. From the command line it needs both `--method ata-sanitize-...` and `--allow-usb-sanitize`, and `auto` never picks it.
 
 ## Talking to drives directly

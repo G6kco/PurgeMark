@@ -1,6 +1,9 @@
 // Overwrite, verification, and the full erase-to-certificate path on image files.
 
+#include <sys/resource.h>
+
 #include <algorithm>
+#include <csignal>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -256,6 +259,54 @@ static void test_run_erase_to_certificate(const fs::path& dir) {
     CHECK(!missing.sanitization.completed && pm::make_certificate_body(missing)["result"] == "failed");
 }
 
+// A certificate that can't go where it should must not be lost or left half written.
+static void test_save_or_set_aside(const fs::path& dir) {
+    pm::CertificateInput in;
+    in.device.model = "disk image";
+    const auto key = pm::SigningKey::generate();
+    const auto signed_cert = pm::sign_certificate(pm::make_certificate_body(in), key, pm::Attestation::SelfAttested);
+    CHECK(static_cast<bool>(signed_cert));
+    if (!signed_cert) return;
+    const nlohmann::json* cert = &signed_cert.value();
+    const auto count = [](const fs::path& d) {
+        std::error_code ec;
+        return std::distance(fs::directory_iterator(d, ec), fs::directory_iterator());
+    };
+
+    // Writable folder: saved there, nothing set aside.
+    const fs::path good = dir / "certs", aside = dir / "aside";
+    auto s = pm::save_or_set_aside(*cert, good.string(), aside.string());
+    CHECK(s.saved() && fs::path(s.path).parent_path() == good && count(aside) == 0);
+
+    // The chosen folder can't be created (a file is in the way): kept aside instead.
+    const fs::path blocked = dir / "blocked";
+    std::ofstream(blocked) << "not a folder";
+    s = pm::save_or_set_aside(*cert, (blocked / "certs").string(), aside.string());
+    CHECK(!s.saved() && !s.error.empty() && fs::path(s.path).parent_path() == aside && count(aside) == 1);
+    // Retrying while it still can't be written keeps the copy aside.
+    pm::retry_save(s, *cert, (blocked / "certs").string());
+    CHECK(!s.saved() && fs::exists(s.path));
+    // Once the folder works, the certificate moves there and the copy aside goes.
+    pm::retry_save(s, *cert, (dir / "later").string());
+    CHECK(s.saved() && fs::path(s.path).parent_path() == dir / "later" && count(aside) == 0);
+    std::ifstream back(s.path);
+    CHECK(nlohmann::json::parse(back) == *cert);
+
+    // A disk that fills up part way (here: a file size limit) leaves no cut-off file behind.
+    std::signal(SIGXFSZ, SIG_IGN);
+    rlimit old{};
+    getrlimit(RLIMIT_FSIZE, &old);
+    rlimit small = old;
+    small.rlim_cur = 100;
+    setrlimit(RLIMIT_FSIZE, &small);
+    const fs::path full = dir / "full";
+    s = pm::save_or_set_aside(*cert, full.string(), (dir / "full-aside").string());
+    setrlimit(RLIMIT_FSIZE, &old);
+    std::signal(SIGXFSZ, SIG_DFL);
+    CHECK(s.path.empty() && !s.error.empty());  // both places were "full"
+    CHECK(count(full) == 0 && count(dir / "full-aside") == 0);
+}
+
 int main() {
     const fs::path dir = fs::temp_directory_path() / "pm-test-erase";
     fs::remove_all(dir);
@@ -268,6 +319,7 @@ int main() {
     test_canaries(dir);
     test_cancel(dir);
     test_run_erase_to_certificate(dir);
+    test_save_or_set_aside(dir);
 
     fs::remove_all(dir);
     return finish("erase");

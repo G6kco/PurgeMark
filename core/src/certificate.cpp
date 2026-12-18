@@ -151,10 +151,50 @@ Result<std::string> save_certificate(const json& cert, const std::string& dir) {
     // The certificate may be the only record of the erase: make sure it hits the disk.
     const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
     if (fd < 0) return R::fail("create " + path + ": " + std::strerror(errno));
-    const bool ok = ::write(fd, text.data(), text.size()) == static_cast<ssize_t>(text.size()) && ::fsync(fd) == 0;
-    ::close(fd);
-    if (!ok) return R::fail("write " + path + " failed");
+    std::size_t done = 0;
+    int err = 0;
+    while (done < text.size()) {
+        const ssize_t n = ::write(fd, text.data() + done, text.size() - done);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) {
+            err = n < 0 ? errno : ENOSPC;
+            break;
+        }
+        done += static_cast<std::size_t>(n);
+    }
+    if (err == 0 && ::fsync(fd) != 0) err = errno;
+    if (::close(fd) != 0 && err == 0) err = errno;
+    if (err != 0) {
+        // A cut-off file would look like a certificate that fails to verify.
+        ::unlink(path.c_str());
+        return R::fail("write " + path + ": " + std::strerror(err));
+    }
     return R::ok(path);
+}
+
+CertificateSave save_or_set_aside(const json& cert, const std::string& dir, const std::string& fallback_dir) {
+    CertificateSave s;
+    const auto saved = save_certificate(cert, dir);
+    if (saved) {
+        s.path = saved.value();
+        return s;
+    }
+    s.error = saved.error();
+    if (const auto aside = save_certificate(cert, fallback_dir)) s.path = aside.value();
+    return s;
+}
+
+void retry_save(CertificateSave& save, const json& cert, const std::string& dir) {
+    if (save.saved()) return;
+    const auto saved = save_certificate(cert, dir);
+    if (!saved) {
+        save.error = saved.error();
+        return;
+    }
+    std::error_code ec;
+    if (!save.path.empty()) std::filesystem::remove(save.path, ec);
+    save.path = saved.value();
+    save.error.clear();
 }
 
 CertificateCheck verify_certificate(const json& cert, const std::optional<std::vector<std::uint8_t>>& trusted) {
