@@ -338,6 +338,7 @@ private:
             const auto& d = r->device;
             const pm::Method chosen = method_choices_[static_cast<std::size_t>(method_)];
             show_pattern_ = chosen == pm::Method::Overwrite;
+            const std::string reach = pm::namespace_warning(chosen, r->nvme);
             const char* how = chosen == pm::Method::Overwrite
                                   ? "Single pass, then read-back verification."
                                   : "Drive firmware erases itself. Canaries planted first must be gone afterwards.";
@@ -355,6 +356,8 @@ private:
                               vbox({
                                   methods->Render(),
                                   text(how) | dim,
+                                  reach.empty() ? emptyElement()
+                                                : paragraph(g->warn + reach) | color(Color::Yellow),
                                   show_pattern_ ? vbox({separator(), text("Overwrite pattern"), patterns->Render(),
                                                         separator(), text("Read back afterwards"), scope->Render()})
                                                 : text(""),

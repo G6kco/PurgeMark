@@ -61,6 +61,10 @@ std::vector<Candidate> rank_methods(const Device& dev, const std::optional<NvmeI
 // Sanitize always acts on the whole controller; Format does when FNA says so.
 bool is_controller_wide(Method m, const NvmeIdentify& id);
 
+// What to tell the operator when `m` erases namespaces besides the chosen one,
+// e.g. "erases all 3 namespaces on this drive". Empty if it can't.
+std::string namespace_warning(Method m, const std::optional<NvmeIdentify>& nvme);
+
 bool is_ata_sanitize(Method m);
 bool ata_sanitize_supported(Method m, const AtaIdentify& id);
 

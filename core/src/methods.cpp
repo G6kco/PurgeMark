@@ -100,6 +100,18 @@ bool is_controller_wide(Method m, const NvmeIdentify& id) {
     }
 }
 
+std::string namespace_warning(Method m, const std::optional<NvmeIdentify>& nvme) {
+    if (!nvme || !is_controller_wide(m, *nvme)) return {};
+    if (nvme->active_namespaces > 1) {
+        return "erases all " + std::to_string(nvme->active_namespaces) + " namespaces on this drive";
+    }
+    // The drive didn't list its namespaces; it can still say that there's only room for one.
+    if (nvme->active_namespaces == 0 && nvme->max_namespaces != 1) {
+        return "erases every namespace on this drive; it didn't report how many there are";
+    }
+    return {};
+}
+
 bool is_ata_sanitize(Method m) {
     return m == Method::AtaSanitizeCrypto || m == Method::AtaSanitizeBlock || m == Method::AtaSanitizeOverwrite;
 }
@@ -123,23 +135,18 @@ bool usb_sanitize_blocked(const Device& dev, Method m) {
 namespace {
 
 void add_nvme(std::vector<Candidate>& out, const NvmeIdentify& id) {
-    // Sanitize always covers the whole controller; Format does when FNA bit 0 is set.
-    const std::string all_ns = id.active_namespaces > 1
-                                   ? "erases all " + std::to_string(id.active_namespaces) + " namespaces"
-                                   : "";
-    const std::string fmt_scope = is_controller_wide(Method::NvmeFormatCrypto, id) ? all_ns : "";
-
-    out.push_back({Method::NvmeSanitizeCrypto, {}, id.sanitize_crypto,
-                   id.sanitize_crypto ? all_ns : "not supported by controller"});
-    out.push_back({Method::NvmeSanitizeBlock, {}, id.sanitize_block,
-                   id.sanitize_block ? all_ns : "not supported by controller"});
-
-    const bool fmt_crypto = id.format_supported && id.format_crypto_erase;
-    out.push_back({Method::NvmeFormatCrypto, {}, fmt_crypto, fmt_crypto ? fmt_scope : "not supported by controller"});
-    out.push_back({Method::NvmeSanitizeOverwrite, {}, id.sanitize_overwrite,
-                   id.sanitize_overwrite ? "slow; adds flash wear" : "not supported by controller"});
-    out.push_back({Method::NvmeFormatUserData, {}, id.format_supported,
-                   id.format_supported ? "vendor-dependent; claimed as Clear only" : "Format NVM not supported"});
+    const auto add = [&](Method m, bool supported, const std::string& caveat, const std::string& unsupported) {
+        const std::string scope = namespace_warning(m, id);
+        const std::string note = scope + (scope.empty() || caveat.empty() ? "" : "; ") + caveat;
+        out.push_back({m, {}, supported, supported ? note : unsupported});
+    };
+    const std::string no = "not supported by controller";
+    add(Method::NvmeSanitizeCrypto, id.sanitize_crypto, "", no);
+    add(Method::NvmeSanitizeBlock, id.sanitize_block, "", no);
+    add(Method::NvmeFormatCrypto, id.format_supported && id.format_crypto_erase, "", no);
+    add(Method::NvmeSanitizeOverwrite, id.sanitize_overwrite, "slow; adds flash wear", no);
+    add(Method::NvmeFormatUserData, id.format_supported, "vendor-dependent; claimed as Clear only",
+        "Format NVM not supported");
 }
 
 void add_ata(std::vector<Candidate>& out, const AtaIdentify& id, bool ssd) {

@@ -193,6 +193,27 @@ int main() {
             CHECK(m.front().note.find("all 3 namespaces") != std::string::npos);
             const auto* ses1 = find(m, pm::Method::NvmeFormatUserData);
             CHECK(ses1 && ses1->available && ses1->level == pm::Level::Clear);
+            // Every method that reaches the others says so, next to its own caveat.
+            CHECK(ses1 && ses1->note.find("all 3 namespaces") != std::string::npos);
+            CHECK(ses1 && ses1->note.find("Clear only") != std::string::npos);
+            CHECK(pm::namespace_warning(pm::Method::NvmeFormatUserData, id) == "erases all 3 namespaces on this drive");
+            CHECK(pm::namespace_warning(pm::Method::Overwrite, id).empty());
+
+            // No namespace list: still warn, unless the controller only has room for one.
+            id.active_namespaces = 0;
+            CHECK(pm::namespace_warning(pm::Method::NvmeFormatCrypto, id).find("every namespace") != std::string::npos);
+            id.max_namespaces = 1;
+            CHECK(pm::namespace_warning(pm::Method::NvmeFormatCrypto, id).empty());
+
+            // FNA clear: Format stays in the chosen namespace, Sanitize never does.
+            id.active_namespaces = 3;
+            id.format_all_namespaces = id.secure_erase_all_namespaces = false;
+            id.sanitize_overwrite = true;
+            CHECK(pm::namespace_warning(pm::Method::NvmeFormatCrypto, id).empty());
+            const auto m2 = pm::rank_methods({}, id, std::nullopt);
+            const auto* ow = find(m2, pm::Method::NvmeSanitizeOverwrite);
+            CHECK(ow && ow->note.find("all 3 namespaces") != std::string::npos);
+            CHECK(pm::namespace_warning(pm::Method::NvmeSanitizeOverwrite, std::nullopt).empty());
         }
     }
 

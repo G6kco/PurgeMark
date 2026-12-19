@@ -252,6 +252,7 @@ private:
     std::vector<pm::Method> method_choices_;
     std::vector<GtkWidget*> method_checks_;
     GtkWidget* how_label_ = nullptr;
+    GtkWidget* scope_label_ = nullptr;  // shown when the erase reaches other namespaces too
     GtkWidget* pattern_box_ = nullptr;
     GtkWidget* pattern_random_ = nullptr;
     GtkWidget* full_verify_ = nullptr;
@@ -525,6 +526,10 @@ private:
         gtk_label_set_text(GTK_LABEL(how_label_),
                            overwrite ? "Single pass, then read-back verification."
                                      : "The drive's firmware erases itself. Canaries planted first must be gone afterwards.");
+        const auto* r = current();
+        const std::string scope = r ? pm::namespace_warning(chosen_method(), r->nvme) : "";
+        gtk_label_set_text(GTK_LABEL(scope_label_), scope.empty() ? "" : ("Warning: " + scope + ".").c_str());
+        gtk_widget_set_visible(scope_label_, !scope.empty());
     }
 
     void update_confirm() {
@@ -575,6 +580,8 @@ private:
         }
         how_label_ = label("", "muted", true);
         append(method, how_label_);
+        scope_label_ = label("", "warn", true);
+        append(method, scope_label_);
         pattern_box_ = vbox(4);
         append(pattern_box_, label("Overwrite pattern", "section"));
         pattern_random_ = gtk_check_button_new_with_label("Random data (recommended)");
