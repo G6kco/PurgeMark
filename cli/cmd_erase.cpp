@@ -135,6 +135,7 @@ int cmd_erase(const std::vector<std::string_view>& argv) {
 
     // Resolve the target and the token the operator must type back.
     std::string token;
+    std::string ns_warning;  // the erase reaches other namespaces too
     const std::string target = args.positional[0];
     if (args.has("image")) {
         struct stat st{};
@@ -223,6 +224,7 @@ int cmd_erase(const std::vector<std::string_view>& argv) {
             return 1;
         }
         job.method = chosen->method;
+        ns_warning = pm::namespace_warning(job.method, pr.nvme);
     }
 
     if (job.full_verify && job.method != pm::Method::Overwrite) {
@@ -238,6 +240,7 @@ int cmd_erase(const std::vector<std::string_view>& argv) {
               << pm::to_string(pm::nominal_level(job.method, !job.device.rotational)) << ")"
               << (job.method == pm::Method::Overwrite ? ", " + pm::to_string(job.pattern) : "")
               << (job.full_verify ? ", full read-back" : "") << "\n";
+    if (!ns_warning.empty()) std::cerr << "WARNING: " << ns_warning << "\n";
     if (job.device.hidden_area_unchecked) std::cerr << "WARNING: " << pm::kHiddenAreaUncheckedNote << "\n";
     if (!confirm(token, args)) {
         std::cerr << "pmark: confirmation did not match; nothing was written\n";
