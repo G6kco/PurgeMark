@@ -1,12 +1,17 @@
 #include "pm/device.hpp"
 
+#include <fcntl.h>
+
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <fstream>
 #include <map>
 #include <optional>
 #include <sstream>
 #include <string_view>
+
+#include "fd.hpp"
 
 namespace fs = std::filesystem;
 
@@ -139,8 +144,9 @@ NameIndex read_swaps(const fs::path& swaps) {
 
 // Builds the Device for /sys/block/<name>; nullopt for zero-size devices
 // (empty card readers, unpopulated slots).
-std::optional<Device> describe(const fs::path& block_dir, const std::string& name, const NameIndex& mounts,
+std::optional<Device> describe(const SystemRoots& roots, const std::string& name, const NameIndex& mounts,
                                const NameIndex& swaps) {
+    const fs::path block_dir = roots.sys / "block";
     const fs::path entry = block_dir / name;
     Device d;
     d.name = name;
@@ -188,10 +194,19 @@ std::optional<Device> describe(const fs::path& block_dir, const std::string& nam
         const fs::path holders_dir = n == name ? entry / "holders" : entry / n / "holders";
         for (const auto& h : list_dir_names(holders_dir)) d.holders.push_back(h);
     }
+    // ZFS pool members and all but one disk of a btrfs show up in none of the above.
+    if (!d.in_use()) d.held_exclusively = roots.is_held(d.path);
     return d;
 }
 
 }  // namespace
+
+bool is_held_exclusively(const std::string& dev_path) {
+    // A claim on any partition also makes this fail for the whole disk.
+    errno = 0;
+    const Fd fd(::open(dev_path.c_str(), O_RDONLY | O_EXCL | O_NONBLOCK | O_CLOEXEC));
+    return !fd && errno == EBUSY;
+}
 
 std::vector<Device> list_devices(const SystemRoots& roots) {
     const fs::path block_dir = roots.sys / "block";
@@ -200,7 +215,7 @@ std::vector<Device> list_devices(const SystemRoots& roots) {
     std::vector<Device> devices;
     for (const auto& name : list_dir_names(block_dir)) {
         if (is_ignored(name)) continue;
-        if (auto d = describe(block_dir, name, mounts, swaps)) devices.push_back(std::move(*d));
+        if (auto d = describe(roots, name, mounts, swaps)) devices.push_back(std::move(*d));
     }
     return devices;
 }
@@ -209,7 +224,7 @@ std::optional<Device> find_device(const std::string& name_or_path, const SystemR
     const std::string name = fs::path(name_or_path).filename().string();
     const fs::path block_dir = roots.sys / "block";
     if (name.empty() || !fs::exists(block_dir / name)) return std::nullopt;
-    return describe(block_dir, name, read_mounts(roots.mounts), read_swaps(roots.swaps));
+    return describe(roots, name, read_mounts(roots.mounts), read_swaps(roots.swaps));
 }
 
 }  // namespace pm

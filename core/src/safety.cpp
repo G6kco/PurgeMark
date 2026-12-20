@@ -9,6 +9,7 @@ std::vector<std::string> erase_blockers(const Device& d) {
     for (const auto& m : d.mountpoints) reasons.push_back("mounted at " + m);
     for (const auto& s : d.swaps) reasons.push_back("active swap on " + s);
     for (const auto& h : d.holders) reasons.push_back("in use by " + h + " (LVM, RAID, LUKS or multipath)");
+    if (d.held_exclusively) reasons.push_back("in use by a filesystem or another program (e.g. ZFS or btrfs)");
     return reasons;
 }
 
