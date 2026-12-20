@@ -66,6 +66,8 @@ void print_probe(const pm::ProbeResult& r) {
 }  // namespace
 
 int cmd_list(const std::vector<std::string_view>&) {
+    if (::geteuid() != 0) std::cerr << "pmark: warning: not root, disks used by ZFS or btrfs may show as free\n";
+
     const auto devices = pm::list_devices();
     if (devices.empty()) {
         std::cout << "no block devices found\n";

@@ -77,7 +77,7 @@ int main() {
         "/dev/sda2                               partition\t2097152\t\t0\t\t-2\n"
         "/swapfile                               file\t\t1048576\t\t0\t\t-3");
 
-    const auto devs = pm::list_devices({sys, mounts, swaps});
+    const auto devs = pm::list_devices({sys, mounts, swaps, [](const std::string&) { return false; }});
 
     CHECK(devs.size() == 5);  // nvme0n1, sda, sdb, sdc, sde
     auto find = [&](const std::string& n) -> const pm::Device* {
@@ -164,7 +164,7 @@ int main() {
         put(mounts2, "/dev/nvme1n2 /data ext4 rw 0 0");
         const fs::path swaps2 = root / "swaps2";
         put(swaps2, "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority");
-        const pm::SystemRoots roots{sys2, mounts2, swaps2};
+        const pm::SystemRoots roots{sys2, mounts2, swaps2, [](const std::string&) { return false; }};
 
         const auto d1 = pm::find_device("nvme1n1", roots);
         CHECK(d1.has_value());
@@ -177,6 +177,26 @@ int main() {
         CHECK(d10 && pm::sibling_blockers(*d10, roots).empty());
         const auto sata = pm::find_device("sdf", roots);
         CHECK(sata && pm::sibling_blockers(*sata, roots).empty());
+
+        // Nothing in sysfs or procfs shows that nvme1n2 is in use, only the kernel's
+        // answer when it's opened, as with a ZFS pool member.
+        const fs::path no_mounts = root / "no_mounts";
+        put(no_mounts, "proc /proc proc rw 0 0");
+        const pm::SystemRoots held{sys2, no_mounts, swaps2,
+                                   [](const std::string& path) { return path == "/dev/nvme1n2"; }};
+        const auto n2 = pm::find_device("nvme1n2", held);
+        CHECK(n2 && n2->held_exclusively && n2->in_use() && pm::erase_blockers(*n2).size() == 1);
+        const auto n1 = pm::find_device("nvme1n1", held);
+        CHECK(n1 && !n1->in_use() && pm::erase_blockers(*n1).empty());
+        if (n1) {
+            const auto busy = pm::sibling_blockers(*n1, held);
+            CHECK(busy.size() == 1 && busy.front().rfind("nvme1n2 in use", 0) == 0);
+        }
+
+        // A disk with a known reason isn't reported twice.
+        const pm::SystemRoots both{sys2, mounts2, swaps2, [](const std::string&) { return true; }};
+        const auto mounted = pm::find_device("nvme1n2", both);
+        CHECK(mounted && pm::erase_blockers(*mounted).size() == 1);
     }
 
     fs::remove_all(root);

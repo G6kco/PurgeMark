@@ -22,7 +22,7 @@ Early, and not something to point at a disk you care about yet. What exists and 
 - the live ISO, booting on UEFI and legacy BIOS
 - software overwrite and NVMe Format, each followed by a read-back check
 - signed certificates, a command-line verifier and a browser verifier
-- refusing to touch disks that are mounted, used as swap, or part of LVM/RAID/LUKS
+- refusing to touch disks that are mounted, used as swap, or part of LVM/RAID/LUKS, ZFS or btrfs
 - refusing NVMe erases that reach the whole controller while another namespace on it is in use
 - an optional full read-back after an overwrite, instead of the default sample
 
@@ -36,7 +36,7 @@ There's also an Android app for phones, at the same early stage. The whole flow,
 
 ## How it works
 
-1. **Find the disks.** Read sysfs, skip virtual devices, and work out which disks are in use. A mounted disk (including the USB stick the ISO booted from), active swap, or an LVM/RAID/dm holder all block the erase. The erase itself also opens the device with `O_EXCL`, which the kernel refuses if anything still holds it.
+1. **Find the disks.** Read sysfs, skip virtual devices, and work out which disks are in use. A mounted disk (including the USB stick the ISO booted from), active swap, an LVM/RAID/dm holder, or a ZFS pool or btrfs using the disk all block the erase. The erase itself also opens the device with `O_EXCL`, which the kernel refuses if anything still holds it.
 2. **Ask the drive what it supports.** NVMe Identify through the admin ioctl, ATA IDENTIFY through SCSI/ATA translation (`SG_IO`). From that, rank the methods and label each with its NIST SP 800-88 level. Where the level depends on how the vendor implemented the command, I list it as Clear rather than Purge.
 3. **Erase.**
    - Overwrite writes the whole disk once with an AES-256-CTR keystream, or zeros if you ask for them.

@@ -40,6 +40,9 @@ A disk is refused if it's:
 - mounted, including the live USB the ISO booted from
 - used as active swap
 - held by device-mapper, md RAID, LVM or LUKS
+- held by anything else in the kernel or by another program, such as a ZFS pool or a btrfs that spans several disks
+
+The last one needs root. ZFS and btrfs don't list all their disks in the mount table or sysfs, so PurgeMark opens each disk that looks free with `O_EXCL`, read-only, and closes it again. The kernel refuses that if the disk or one of its partitions is taken.
 
 NVMe Sanitize always acts on the whole controller, and Format does too when the controller's FNA field says so. For those methods the same checks run on every other namespace of the controller, and the method is refused if any of them is in use. Overwrite and per-namespace Format only need the chosen namespace to be free. The check runs once when drives are listed and again right before the erase starts. An idle namespace doesn't block anything, but it can still hold data, so before you confirm, the apps and the CLI warn that the erase covers all the namespaces on the drive and how many there are. If the drive doesn't list its namespaces, they warn anyway.
 

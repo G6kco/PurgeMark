@@ -36,7 +36,7 @@ Result<std::shared_ptr<Target>> Target::open(const std::string& path, Mode mode)
     bool direct = block && fd >= 0;
     if (fd < 0 && block && errno == EINVAL) fd = ::open(path.c_str(), flags);
     if (fd < 0) {
-        if (errno == EBUSY) return R::fail(path + " is in use (mounted, swap, or held by dm/md); refusing");
+        if (errno == EBUSY) return R::fail(path + " is in use (mounted, swap, or held by dm/md, ZFS, btrfs or another program); refusing");
         return R::fail(errno_msg("open " + path));
     }
 
