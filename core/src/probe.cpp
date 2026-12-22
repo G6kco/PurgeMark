@@ -55,6 +55,8 @@ ProbeResult probe(const Device& dev) {
                 }
             }
             r.device.hidden_area_unchecked = hidden_area_unchecked(*r.ata);
+            // Everything after the probe (confirm line, erase record, certificate) reads this.
+            r.device.rotational = !is_ssd(r.device, r.ata);
             break;
         }
         case Bus::Virtio:

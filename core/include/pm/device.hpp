@@ -22,7 +22,7 @@ struct Device {
     Bus bus = Bus::Unknown;
     std::uint64_t size_bytes = 0;
     std::uint64_t diskseq = 0;  // new for every disk the kernel attaches; 0 if not exposed (before Linux 5.15)
-    bool rotational = false;
+    bool rotational = false;               // from sysfs; probe() clears it if the drive says it's an SSD
     bool removable = false;
     bool read_only = false;
     bool hidden_area_unchecked = false;    // set by probe(): an HPA is possible and couldn't be ruled out
