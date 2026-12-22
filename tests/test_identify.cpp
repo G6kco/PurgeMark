@@ -143,8 +143,42 @@ int main() {
             const auto* se = find(m, pm::Method::AtaSecurityErase);
             CHECK(se && !se->available && se->note.find("frozen") != std::string::npos);
             CHECK(se && se->level == pm::Level::Purge);  // HDD
+            CHECK(!pm::is_ssd(dev, r.value()));
             CHECK(m.front().method == pm::Method::Overwrite);  // only thing left
         }
+    }
+
+    // SSD or HDD: either source saying SSD wins, since that only lowers the claim
+    {
+        auto ssd = sata_ssd();
+        set_word(ssd, 59, (1 << 12) | (1 << 13) | (1 << 14) | (1 << 15));  // overwrite too
+        seal_checksum(ssd);
+        const auto id = pm::parse_ata_identify(ssd).value();
+        pm::Device usb;
+        usb.bus = pm::Bus::Usb;
+        usb.rotational = true;  // what many USB bridges report for an SSD
+        CHECK(pm::is_ssd(usb, id));
+        const auto m = pm::rank_methods(usb, std::nullopt, id);
+        for (auto method : {pm::Method::AtaSecurityErase, pm::Method::AtaSecurityEraseEnhanced,
+                            pm::Method::AtaSanitizeOverwrite}) {
+            const auto* c = find(m, method);
+            CHECK(c && c->level == pm::Level::Clear);
+        }
+
+        auto blank = sata_ssd();
+        set_word(blank, 217, 0);  // rotation rate not reported
+        seal_checksum(blank);
+        const auto unreported = pm::parse_ata_identify(blank).value();
+        pm::Device sata;
+        sata.rotational = false;
+        CHECK(pm::is_ssd(sata, unreported));
+        const auto* se = find(pm::rank_methods(sata, std::nullopt, unreported), pm::Method::AtaSecurityErase);
+        CHECK(se && se->level == pm::Level::Clear);
+        sata.rotational = true;
+        CHECK(!pm::is_ssd(sata, unreported));
+        CHECK(!pm::is_ssd(sata, std::nullopt));
+        sata.rotational = false;
+        CHECK(pm::is_ssd(sata, std::nullopt));
     }
 
     // ATA: ATAPI signature rejected

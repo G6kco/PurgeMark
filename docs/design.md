@@ -20,7 +20,7 @@ Overwrite stays as the fallback because it works on anything, and on a hard disk
 
 ## NIST levels are claimed conservatively
 
-NIST SP 800-88 has three levels: Clear (protects against ordinary recovery tools), Purge (protects against lab-grade recovery), and Destroy (physical destruction). Whether a command reaches Purge sometimes depends on how the vendor implemented it. ATA Security Erase on SSDs and NVMe Format SES=1 are the usual examples. In those cases PurgeMark claims Clear. The mapping lives in one function, `nominal_level()` in `core/src/methods.cpp`, which the UI and the certificate both use.
+NIST SP 800-88 has three levels: Clear (protects against ordinary recovery tools), Purge (protects against lab-grade recovery), and Destroy (physical destruction). Whether a command reaches Purge sometimes depends on how the vendor implemented it. ATA Security Erase on SSDs and NVMe Format SES=1 are the usual examples. In those cases PurgeMark claims Clear. The mapping lives in one function, `nominal_level()` in `core/src/methods.cpp`, which the UI and the certificate both use. A drive counts as an SSD if either the kernel or the drive itself says so. USB bridges often report SSDs as spinning disks, and some SSDs leave the rotation field in IDENTIFY empty. Taking an HDD for an SSD only lowers the claim to Clear, while the other mistake would overclaim.
 
 ## Verification has two modes
 

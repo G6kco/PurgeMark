@@ -187,11 +187,15 @@ void add_ata(std::vector<Candidate>& out, const AtaIdentify& id, bool ssd) {
 
 }  // namespace
 
+bool is_ssd(const Device& dev, const std::optional<AtaIdentify>& ata) {
+    return !dev.rotational || (ata && ata->non_rotating);
+}
+
 std::vector<Candidate> rank_methods(const Device& dev, const std::optional<NvmeIdentify>& nvme,
                                     const std::optional<AtaIdentify>& ata,
                                     const std::vector<std::string>& sibling_in_use) {
     std::vector<Candidate> out;
-    const bool ssd = ata ? ata->non_rotating : !dev.rotational;
+    const bool ssd = is_ssd(dev, ata);
     if (nvme) {
         add_nvme(out, *nvme);
         for (auto& c : out) {
